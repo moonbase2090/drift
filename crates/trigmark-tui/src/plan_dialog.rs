@@ -262,9 +262,23 @@ impl PlanDialog {
     }
 
     pub fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        self.render_themed(
+            grid,
+            area,
+            clusters,
+            &crate::theme::ThemeColors::load().chrome,
+        );
+    }
+
+    pub(crate) fn render_themed(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        theme: &lunatui_theme::Theme,
+    ) {
         self.area = Some(area);
-        let theme = crate::diff_palette::active_theme();
-        let mut cx = RenderCx::new(grid, clusters, &theme);
+        let mut cx = RenderCx::new(grid, clusters, theme);
         let base = Style::new()
             .fg(cx.token(Token::TextPrimary))
             .bg(cx.token(Token::Surface0));
@@ -492,6 +506,7 @@ fn layout(area: Rect, view: &PlanView) -> Option<Layout> {
 }
 
 struct DialogApp {
+    theme: crate::theme::ThemeWatch,
     dialog: PlanDialog,
     outcome: Rc<Cell<Option<Decision>>>,
 }
@@ -508,14 +523,18 @@ impl App for DialogApp {
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
-        self.dialog.render(grid, area, clusters);
+        self.dialog
+            .render_themed(grid, area, clusters, &self.theme.current().chrome);
     }
 }
 
 pub fn review_plan(view: PlanView) -> std::io::Result<Decision> {
     let (columns, rows) = crate::screen::terminal_dimensions();
     let outcome = Rc::new(Cell::new(None));
+    let wake = crate::wake::Wake::new();
+    crate::wake::arm(&wake)?;
     let app = DialogApp {
+        theme: crate::theme::ThemeWatch::start(wake)?,
         dialog: PlanDialog::new(view),
         outcome: Rc::clone(&outcome),
     };

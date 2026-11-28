@@ -36,6 +36,19 @@ Termwright (0.2.0) does the same job, and was tried first. It pulls in an async 
 
 Theme tests inspect foreground and background colors from completed terminal frames, including contrast and live dark/light changes. Widget tests inspect installed files, hashes, preserved edits, backups and the arguments passed to fixture Omarchy commands. Notify tests inspect actual notifier arguments, persisted preferences and suppression while real fixture locks are held. All commands run in fixture homes through the same PTY harness as the tree and diff tests.
 
+To regenerate the live theme GIF from the running binary, run:
+
+```sh
+TRIGMARK_CAPTURE=1 cargo test -p trigmark-cli --test e2e an_idle_review_follows_theme_replacement -- --nocapture > /tmp/trigmark-theme-frames.log
+python scripts/render-tui-proof.py /tmp/trigmark-theme-frames.log docs/media/live-theme.gif
+```
+
+The two frames show the same marked selection before and after the fixture switches its active theme symlink.
+
+The Graphite pixel renderer resolves the same theme tokens. This capture shows accent, warning, surface, text and border from left to right, with Tokyo Night above the light theme.
+
+![Five Graphite theme colors under Tokyo Night and the light fixture](media/theme-tokens.png)
+
 ## Config and CLI diagnostic guards
 
 `cargo test -p trigmark-cli --test config_and_messages` runs the real binary against isolated config, package and lock fixtures. It checks snapshot contents for XDG config precedence and fallback, error paths, dimension overflow, and lock diagnostics on commands that have nothing to change.

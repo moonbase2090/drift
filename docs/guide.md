@@ -34,6 +34,8 @@ Without a base, Trigmark compares your file with the template in two panes and c
 
 ## The review screen
 
+Trigmark reads `omarchy/current/theme/colors.toml` under `$XDG_STATE_HOME`, using `~/.local/state` when the variable is empty, absent or relative. You can switch the active theme, replace its directory or edit its colors while a review is open. The screen updates without a keypress and keeps your selection, marks and scroll position. Missing or unreadable colors use the built-in dark palette.
+
 `trigmark` with no arguments opens the review screen. It is read-only: opening Trigmark never writes configuration. The header counts every status and doubles as the filter buttons, the tree lists every tracked file (it opens only as far as the first drifted or locally overridden one), and a summary pane shows the selected file's template, base and state.
 
 | Key | Action |

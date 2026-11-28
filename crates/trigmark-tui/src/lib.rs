@@ -13,6 +13,7 @@ mod plan_dialog;
 mod resolver;
 mod screen;
 mod suspend;
+pub mod theme;
 mod tree_screen;
 mod wake;
 mod worker;

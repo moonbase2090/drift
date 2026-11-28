@@ -129,6 +129,20 @@ impl MaterializedRoot {
         fs::write(&dest, bytes).map_err(|source| Error::io(&dest, source))
     }
 
+    pub fn point_link(&self, rel: &str, target: &str) -> Result<(), Error> {
+        check_rel(Path::new(rel))?;
+        check_rel(Path::new(target))?;
+        let dst = self.dir.path().join(rel);
+        let parent = dst
+            .parent()
+            .ok_or_else(|| Error::message(&dst, "missing parent"))?;
+        crate::tree::ensure_real_dir(self.dir.path(), parent)?;
+        let staging = tempfile::tempdir_in(parent).map_err(|err| Error::io(parent, err))?;
+        let link = staging.path().join("link");
+        symlink(self.dir.path().join(target), &link).map_err(|err| Error::io(&link, err))?;
+        fs::rename(&link, &dst).map_err(|err| Error::io(&dst, err))
+    }
+
     pub fn discard_file(&self, rel: &str) -> Result<(), Error> {
         let rel = Path::new(rel);
         check_rel(rel)?;

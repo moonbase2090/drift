@@ -217,6 +217,10 @@ impl System {
         self.root.put(rel, bytes.as_ref()).unwrap();
     }
 
+    pub fn point_link(&self, rel: &str, target: &str) {
+        self.root.point_link(rel, target).unwrap();
+    }
+
     pub fn discard_file(&self, rel: &str) {
         self.root.discard_file(rel).unwrap();
     }
