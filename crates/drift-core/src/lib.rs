@@ -28,7 +28,7 @@ pub use integrate::{
 };
 pub use json_strings::comparison_text;
 pub use merge::{merge3, merge_file, Choice, Hunk, HunkKind, Merge, Segment};
-pub use path::RelPath;
+pub use path::{absolute_xdg_dir, RelPath};
 pub use plan::{Action, ObservedFile, Plan, PlannedFile};
 pub use plan_view::{DiffSummary, FileContents, FileView, HashOnly, PlanView, MAX_DIFF_LINES};
 pub use registry::{
