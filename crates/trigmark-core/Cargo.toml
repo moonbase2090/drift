@@ -1,0 +1,21 @@
+[package]
+name = "trigmark-core"
+description = "Pure types, classification, hashing and three-way merge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+similar = { version = "2", default-features = false, features = ["text"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
+unicode-segmentation = "1"
+unicode-width = "0.2"
+
+[dev-dependencies]
+trigmark-fixtures.workspace = true

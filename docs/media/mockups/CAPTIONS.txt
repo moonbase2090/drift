@@ -1,0 +1,59 @@
+Theme used for the proposed (after) frames: Omarchy Tokyo Night
+  Source: https://github.com/omacom/omarchy/blob/quattro/themes/tokyo-night/colors.toml
+  (quattro branch). Bar typography from default/themed/shell.toml.tpl
+  (font base-size 12, bar size-horizontal 26, 7.5px widget margins, 1px borders).
+
+Before frames use official crates/drift-tui/snapshots on moonbase2090/drift main
+  (tree-120x36.txt, plan-expanded-120x36.txt, diff-120x36.txt with recorded
+  per-cell colors). Chrome is lunatui Theme::builtin(Dark) as observed in those
+  snapshots (Surface0 #1e1e2e, TextPrimary #cdd6f4). Help is reconstructed from
+  Help::render + help_lines(Context::Tree). These are labeled mockups, not live
+  PTY captures.
+
+Rendering: official static JetBrains Mono + Inter (RAQM kerning, antialiased),
+  16x34 cell grid, 25px mono (advance fills the cell), 2x then LANCZOS downscale
+  for TUI frames. Bar frames are saved at true 2x of a 26px Quattro bar (52px).
+
+before-tree-120x36.png
+  Today's tree + preview in clean Cell JetBrains Mono: builtin dark, inverted
+  selected row, status glyphs, square split, bracket key hints.
+
+after-tree-120x36.png
+  Graphite tree on Tokyo Night: Inter chrome, Drift badge, "3 drifted" pill,
+  status chips sized to text, rounded selection + accent focus bar, hairline
+  split, Inter footer keycaps; paths stay in JetBrains Mono.
+
+before-diff-120x36.png
+  Today's side-by-side diff from the official snapshot's recorded cell colors.
+
+after-diff-120x36.png
+  Graphite diff: Diff badge, Inter action keycaps, ours/theirs pills, rounded
+  hunk tints, word emphasis, hairline divider, result chip, footer keycaps;
+  code stays in JetBrains Mono.
+
+before-plan-120x36.png
+  Today's apply-plan dialog: lunatui Block, square line-set border, inverted
+  Confirm, builtin dark.
+
+after-plan-120x36.png
+  Graphite plan card: scrim, rounded 1px accent border, soft shadow, Inter
+  title and hints, mono paths and hunks, rounded +/- tints, focus bar,
+  Cancel/Confirm pills.
+
+before-help-120x36.png
+  Today's help: full-screen Surface0 fill, accent "Drift  Help" title, no card
+  or scrim, dim footer. Content from the keymaps.
+
+after-help-120x36.png
+  Graphite help: dimmed scrim, rounded Tokyo Night card, Help pill, Inter
+  section headers and labels, keycaps, Esc/j/k footer.
+
+before-bar-widget.png
+  Today's Drift bar widget on a Tokyo Night Omarchy bar: plain WidgetButton
+  text (12px Inter, 7.5px margins), bar.text color, no pill or status color.
+  Bar is 26px tall at 2x (52px in the PNG).
+
+after-bar-widget.png
+  Proposed Graphite bar chip: rounded pill sized to "3 drifted" with even
+  padding, 1px warning hairline, status dot, same 12px Inter typography,
+  live theme warning color.

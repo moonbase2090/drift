@@ -9,33 +9,33 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPES = [
-    ("theme-mode", "crates/drift-tui/src/diff_palette.rs",
+    ("theme-mode", "crates/trigmark-tui/src/diff_palette.rs",
      ".map(|source| variant_from_colors(&source))", ".map(|_| Variant::Dark)",
      "theme::dark_and_light_theme_switches_repaint_legible_statuses_without_resetting_selection"),
-    ("theme-hues", "crates/drift-tui/src/screen.rs",
+    ("theme-hues", "crates/trigmark-tui/src/screen.rs",
      "screen.with_palette(crate::diff_palette::DiffPalette::active())",
      "screen.with_palette(crate::diff_palette::DiffPalette::fallback())",
      "theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes"),
-    ("theme-cache", "crates/drift-tui/src/diff.rs",
+    ("theme-cache", "crates/trigmark-tui/src/diff.rs",
      "                && painted.variant == variant\n", "",
      "theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes"),
-    ("widget-enable", "crates/drift-apply/src/widget.rs",
+    ("widget-enable", "crates/trigmark-apply/src/widget.rs",
      '    if enable {\n        steps.push(cmd(&["omarchy", "plugin", "enable", id]));',
      '    if false && enable {\n        steps.push(cmd(&["omarchy", "plugin", "enable", id]));',
      "widget::widget_install_copies_records_enables_and_places_the_plugin"),
-    ("widget-edit-guard", "crates/drift-apply/src/widget.rs",
+    ("widget-edit-guard", "crates/trigmark-apply/src/widget.rs",
      "if edited == 0 || options.force {", "if true || edited == 0 || options.force {",
      "widget::widget_sync_updates_shipped_files_and_yes_cannot_overwrite_local_edits_but_force_backs_them_up"),
-    ("widget-remove", "crates/drift-apply/src/widget.rs",
+    ("widget-remove", "crates/trigmark-apply/src/widget.rs",
      "fs::remove_dir_all(&dest_dir)", "fs::metadata(&dest_dir).map(|_| ())",
      "widget::widget_remove_decline_keeps_the_copy_then_yes_removes_it_and_preserves_edits"),
-    ("notify-delivery", "crates/drift-cli/src/notify.rs",
+    ("notify-delivery", "crates/trigmark-cli/src/notify.rs",
      "                deliver(&notice)?;", "                let _ = &notice;",
      "notify::notify_delivers_singular_and_plural_counts_with_the_click_command"),
-    ("notify-disabled", "crates/drift-cli/src/notify.rs",
+    ("notify-disabled", "crates/trigmark-cli/src/notify.rs",
      "            if !enabled {", "            if false && !enabled {",
      "notify::notify_on_and_off_persist_across_processes_and_control_delivery"),
-    ("notify-lock", "crates/drift-cli/src/notify.rs",
+    ("notify-lock", "crates/trigmark-cli/src/notify.rs",
      "            if update_running(omarchy_lock, pacman_lock) {",
      "            if false && update_running(omarchy_lock, pacman_lock) {",
      "notify::notify_skips_zero_drift_and_real_update_locks_but_allows_unlocked_leftovers"),
@@ -48,7 +48,7 @@ def git(*args):
 
 def run(output, name, args):
     result = subprocess.run(
-        ["cargo", "test", "-p", "drift-cli", "--test", "e2e", *args],
+        ["cargo", "test", "-p", "trigmark-cli", "--test", "e2e", *args],
         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=600,
     )
     (output / f"{name}.log").write_text(result.stdout)
@@ -83,7 +83,7 @@ def main():
             raise SystemExit(f"baseline failed: {output / 'baseline.log'}")
         summary["baseline"] = True
         summary["baseline_cases"] = passed(baseline)
-        expected_cases = sum((ROOT / f"crates/drift-cli/tests/e2e/{module}.rs").read_text().count("#[test]")
+        expected_cases = sum((ROOT / f"crates/trigmark-cli/tests/e2e/{module}.rs").read_text().count("#[test]")
                              for module in ["theme", "widget", "notify"])
         for iteration in range(args.repeat):
             result = run(output, f"stress-{iteration + 1}", [

@@ -1,12 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
-BIN=${DRIFT_BIN:?set DRIFT_BIN to the drift binary}
-[ -f "$BIN" ] && [ -x "$BIN" ] || { echo "FAIL: DRIFT_BIN is not an executable file: $BIN" >&2; exit 1; }
+BIN=${TRIGMARK_BIN:?set TRIGMARK_BIN to the trigmark binary}
+[ -f "$BIN" ] && [ -x "$BIN" ] || { echo "FAIL: TRIGMARK_BIN is not an executable file: $BIN" >&2; exit 1; }
 BIN=$(cd "$(dirname "$BIN")" && pwd -P)/$(basename "$BIN")
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 PKG=$HERE/packaging
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/drift-first-update.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/trigmark-first-update.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 step() { printf '\n== %s\n' "$*"; }
@@ -49,9 +49,9 @@ write_package() {
 
 new_system() {
   local root=$1
-  mkdir -p "$root/bin" "$root/home/.local/share" "$root/home/.local/state" "$root/home/.config/hypr" "$root/home/.config/waybar" "$root/runtime" "$root/var/lib/drift"
-  ln -s "$BIN" "$root/bin/drift"
-  for helper in drift-mark-updated drift-notify-after-upgrade; do ln -s "$PKG/$helper" "$root/bin/$helper"; done
+  mkdir -p "$root/bin" "$root/home/.local/share" "$root/home/.local/state" "$root/home/.config/hypr" "$root/home/.config/waybar" "$root/runtime" "$root/var/lib/trigmark"
+  ln -s "$BIN" "$root/bin/trigmark"
+  for helper in trigmark-mark-updated trigmark-notify-after-upgrade; do ln -s "$PKG/$helper" "$root/bin/$helper"; done
   printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/notifications.log"\n' "$root" > "$root/bin/omarchy-notification-send"
   chmod +x "$root/bin/omarchy-notification-send"
   write_package "$root" 4.5.0-2 v1
@@ -67,8 +67,8 @@ run() {
   shift
   env -i PATH="$root/bin:/usr/bin:/bin" HOME="$root/home" XDG_CONFIG_HOME="$root/home/.config" \
     XDG_DATA_HOME="$root/home/.local/share" XDG_STATE_HOME="$root/home/.local/state" \
-    XDG_RUNTIME_DIR="$root/runtime" OMARCHY_PATH="$root/usr/share/omarchy" DRIFT_ROOT="$root" \
-    DRIFT_UPDATED_FILE="$root/var/lib/drift/updated" DRIFT_PACMAN_LOCK="$root/var/lib/pacman/db.lck" \
+    XDG_RUNTIME_DIR="$root/runtime" OMARCHY_PATH="$root/usr/share/omarchy" TRIGMARK_ROOT="$root" \
+    TRIGMARK_UPDATED_FILE="$root/var/lib/trigmark/updated" TRIGMARK_PACMAN_LOCK="$root/var/lib/pacman/db.lck" \
     "$@" || true
 }
 
@@ -79,59 +79,59 @@ hook_exec() {
 pacman_upgrade() {
   local root=$1 with_hooks=$2
   if [ "$with_hooks" = yes ]; then
-    printf 'PreTransaction hook: %s\n' "$(hook_exec 10-drift-snapshot.hook)"
-    run "$root" sh -c "$(hook_exec 10-drift-snapshot.hook)"
+    printf 'PreTransaction hook: %s\n' "$(hook_exec 10-trigmark-snapshot.hook)"
+    run "$root" sh -c "$(hook_exec 10-trigmark-snapshot.hook)"
   fi
   write_package "$root" 4.5.0-3 v2
   mkdir -p "$root/var/log"
   printf '[2026-11-13T12:00:00+0000] [ALPM] upgraded omarchy-settings (4.5.0-2 -> 4.5.0-3)\n' >> "$root/var/log/pacman.log"
   printf 'package upgraded: omarchy-settings 4.5.0-2 -> 4.5.0-3 (pacman.log records it)\n'
   if [ "$with_hooks" = yes ]; then
-    printf 'PostTransaction hook: %s\n' "$(hook_exec 20-drift-updated.hook)"
-    run "$root" sh -c "$(hook_exec 20-drift-updated.hook)"
-    printf 'then the user unit runs: drift-notify-after-upgrade\n'
-    run "$root" drift-notify-after-upgrade
+    printf 'PostTransaction hook: %s\n' "$(hook_exec 20-trigmark-updated.hook)"
+    run "$root" sh -c "$(hook_exec 20-trigmark-updated.hook)"
+    printf 'then the user unit runs: trigmark-notify-after-upgrade\n'
+    run "$root" trigmark-notify-after-upgrade
   fi
 }
 
-step "0. the hooks that ship with Drift watch the settings package"
-for hook in 10-drift-snapshot.hook 20-drift-updated.hook; do
+step "0. the hooks that ship with Trigmark watch the settings package"
+for hook in 10-trigmark-snapshot.hook 20-trigmark-updated.hook; do
   expect "Target = omarchy-settings" "$(cat "$PKG/$hook")"
   expect "Operation = Upgrade" "$(cat "$PKG/$hook")"
 done
-expect "PreTransaction" "$(cat "$PKG/10-drift-snapshot.hook")"
-expect "PostTransaction" "$(cat "$PKG/20-drift-updated.hook")"
+expect "PreTransaction" "$(cat "$PKG/10-trigmark-snapshot.hook")"
+expect "PostTransaction" "$(cat "$PKG/20-trigmark-updated.hook")"
 echo "ok: snapshot runs before the upgrade, the stamp and notice after it"
 
 step "1. fresh install: no cached previous package, no snapshots, no recorded bases"
-FRESH=$WORK/with-drift
+FRESH=$WORK/with-trigmark
 new_system "$FRESH"
-[ ! -e "$FRESH/var/cache/pacman" ] && [ ! -e "$FRESH/var/lib/drift/snapshots" ] || fail "the fixture is not fresh"
-before=$(run "$FRESH" drift scan)
+[ ! -e "$FRESH/var/cache/pacman" ] && [ ! -e "$FRESH/var/lib/trigmark/snapshots" ] || fail "the fixture is not fresh"
+before=$(run "$FRESH" trigmark scan)
 echo "$before"
 expect "(base: none)" "$before"
 refute "(base: snapshot)" "$before"
 expect "local override" "$before"
 expect "base unknown" "$before"
 
-step "2. control: the same upgrade without Drift's hook leaves every file without a base"
+step "2. control: the same upgrade without Trigmark's hook leaves every file without a base"
 CONTROL=$WORK/without-hook
 new_system "$CONTROL"
 pacman_upgrade "$CONTROL" no
-control=$(run "$CONTROL" drift scan)
+control=$(run "$CONTROL" trigmark scan)
 echo "$control"
 refute "(base: snapshot)" "$control"
 expect "(base: none)" "$control"
 
-step "3. install Drift's hooks and upgrade omarchy-settings 4.5.0-2 to 4.5.0-3"
+step "3. install Trigmark's hooks and upgrade omarchy-settings 4.5.0-2 to 4.5.0-3"
 pacman_upgrade "$FRESH" yes
-[ -d "$FRESH/var/lib/drift/snapshots/4.5.0-2" ] || fail "no snapshot of 4.5.0-2 was taken"
-[ -s "$FRESH/var/lib/drift/updated" ] || fail "the upgrade stamp was not written"
-echo "snapshot: $(cd "$FRESH/var/lib/drift/snapshots/4.5.0-2" && find . -type f | sort | tr '\n' ' ')"
-echo "stamp: $(cat "$FRESH/var/lib/drift/updated")"
+[ -d "$FRESH/var/lib/trigmark/snapshots/4.5.0-2" ] || fail "no snapshot of 4.5.0-2 was taken"
+[ -s "$FRESH/var/lib/trigmark/updated" ] || fail "the upgrade stamp was not written"
+echo "snapshot: $(cd "$FRESH/var/lib/trigmark/snapshots/4.5.0-2" && find . -type f | sort | tr '\n' ' ')"
+echo "stamp: $(cat "$FRESH/var/lib/trigmark/updated")"
 
 step "4. exact bases: every file reports where its base came from"
-after=$(run "$FRESH" drift scan)
+after=$(run "$FRESH" trigmark scan)
 echo "$after"
 expect "(base: snapshot)" "$after"
 without=$(grep '\.config/' <<<"$after" | grep -v '^unchanged' | grep -vF '(base: snapshot)' || true)
@@ -145,12 +145,12 @@ expect "local override" "$after"
 expect "unchanged" "$after"
 
 step "5. the diff names the base source and the three sides"
-diff_out=$(run "$FRESH" drift diff .config/hypr/bindings.lua)
+diff_out=$(run "$FRESH" trigmark diff .config/hypr/bindings.lua)
 echo "$diff_out"
 expect "snapshot" "$diff_out"
 expect "a = 7" "$diff_out"
 expect "c = 9" "$diff_out"
-json=$(run "$FRESH" drift diff .config/hypr/input.lua --json)
+json=$(run "$FRESH" trigmark diff .config/hypr/input.lua --json)
 expect '"base_provenance":"snapshot"' "$(tr -d ' \n' <<<"$json")"
 
 step "6. the notification"
@@ -161,8 +161,8 @@ expect "--app-name" "$notice"
 [ ! -e "$CONTROL/notifications.log" ] || fail "the control system sent a notice without the hook"
 
 step "7. keeping a file records an exact base too"
-run "$FRESH" drift resolve .config/hypr/input.lua --keep --yes
-kept=$(run "$FRESH" drift scan)
+run "$FRESH" trigmark resolve .config/hypr/input.lua --keep --yes
+kept=$(run "$FRESH" trigmark scan)
 expect ".config/hypr/input.lua  (base: reviewed)" "$kept"
 expect "local override    .config/hypr/input.lua" "$kept"
 expect "2 upstream changed" "$kept"

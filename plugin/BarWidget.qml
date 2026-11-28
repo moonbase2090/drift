@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import qs.Ui
-import "DriftStatus.js" as Status
+import "TrigmarkStatus.js" as Status
 
 BarWidget {
   id: root
@@ -69,7 +69,7 @@ BarWidget {
     horizontalMargin: 7.5
     onPressed: function(pressed) {
       if (pressed === Qt.LeftButton && root.clickable && root.bar)
-        root.bar.run("omarchy-launch-or-focus-tui --app-id=TUI.float drift")
+        root.bar.run("omarchy-launch-or-focus-tui --app-id=TUI.float trigmark")
     }
   }
 }

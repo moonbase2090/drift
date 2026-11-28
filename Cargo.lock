@@ -177,98 +177,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "drift-apply"
-version = "0.1.4"
-dependencies = [
- "drift-core",
- "drift-fixtures",
- "drift-source",
- "flate2",
- "libc",
- "serde_json",
- "sha2",
-]
-
-[[package]]
-name = "drift-cli"
-version = "0.1.4"
-dependencies = [
- "drift-apply",
- "drift-core",
- "drift-fixtures",
- "drift-source",
- "drift-tui",
- "flate2",
- "inotify",
- "libc",
- "lunatui",
- "lunatui-term",
- "serde_json",
- "sha2",
- "vt100",
-]
-
-[[package]]
-name = "drift-core"
-version = "0.1.4"
-dependencies = [
- "drift-fixtures",
- "serde",
- "serde_json",
- "sha2",
- "similar",
- "toml 0.9.12+spec-1.1.0",
- "unicode-segmentation",
- "unicode-width",
-]
-
-[[package]]
-name = "drift-fixtures"
-version = "0.1.4"
-dependencies = [
- "rustix",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "drift-source"
-version = "0.1.4"
-dependencies = [
- "drift-core",
- "drift-fixtures",
- "flate2",
- "serde_json",
- "sha2",
- "tar",
- "zstd",
-]
-
-[[package]]
-name = "drift-tui"
-version = "0.1.4"
-dependencies = [
- "drift-apply",
- "drift-core",
- "drift-fixtures",
- "libc",
- "lunatui",
- "lunatui-core",
- "lunatui-runtime",
- "lunatui-term",
- "lunatui-test",
- "lunatui-theme",
- "lunatui-widgets",
- "serde_json",
- "sha2",
- "terminal_size",
- "unicode-width",
- "vt100",
-]
-
-[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1027,6 +935,98 @@ name = "toml_writer"
 version = "1.2.0+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
+
+[[package]]
+name = "trigmark-apply"
+version = "0.1.4"
+dependencies = [
+ "flate2",
+ "libc",
+ "serde_json",
+ "sha2",
+ "trigmark-core",
+ "trigmark-fixtures",
+ "trigmark-source",
+]
+
+[[package]]
+name = "trigmark-cli"
+version = "0.1.4"
+dependencies = [
+ "flate2",
+ "inotify",
+ "libc",
+ "lunatui",
+ "lunatui-term",
+ "serde_json",
+ "sha2",
+ "trigmark-apply",
+ "trigmark-core",
+ "trigmark-fixtures",
+ "trigmark-source",
+ "trigmark-tui",
+ "vt100",
+]
+
+[[package]]
+name = "trigmark-core"
+version = "0.1.4"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "similar",
+ "toml 0.9.12+spec-1.1.0",
+ "trigmark-fixtures",
+ "unicode-segmentation",
+ "unicode-width",
+]
+
+[[package]]
+name = "trigmark-fixtures"
+version = "0.1.4"
+dependencies = [
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "trigmark-source"
+version = "0.1.4"
+dependencies = [
+ "flate2",
+ "serde_json",
+ "sha2",
+ "tar",
+ "trigmark-core",
+ "trigmark-fixtures",
+ "zstd",
+]
+
+[[package]]
+name = "trigmark-tui"
+version = "0.1.4"
+dependencies = [
+ "libc",
+ "lunatui",
+ "lunatui-core",
+ "lunatui-runtime",
+ "lunatui-term",
+ "lunatui-test",
+ "lunatui-theme",
+ "lunatui-widgets",
+ "serde_json",
+ "sha2",
+ "terminal_size",
+ "trigmark-apply",
+ "trigmark-core",
+ "trigmark-fixtures",
+ "unicode-width",
+ "vt100",
+]
 
 [[package]]
 name = "typenum"

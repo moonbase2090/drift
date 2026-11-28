@@ -1,5 +1,5 @@
 # Feature map
-Every user interaction in Drift, the test that drives it, and what the test checks. The tests live in `crates/drift-cli/tests/e2e/`. Each one starts the real `drift` binary on a pseudo-terminal against a fixture system, waits on what is drawn, and checks the files on disk after a write. `the_feature_map_matches_the_tests` keeps this page, the key map in [input-map.md](input-map.md) and the test files in step.
+Every user interaction in Trigmark, the test that drives it, and what the test checks. The tests live in `crates/trigmark-cli/tests/e2e/`. Each one starts the real `trigmark` binary on a pseudo-terminal against a fixture system, waits on what is drawn, and checks the files on disk after a write. `the_feature_map_matches_the_tests` keeps this page, the key map in [input-map.md](input-map.md) and the test files in step.
 The harness is described in [testing.md](testing.md). An entry marked `planned` has no test yet, and the behaviour may not exist yet either.
 
 ## Everywhere
@@ -139,11 +139,12 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 
 | Id | Interaction | Tests |
 |---|---|---|
-| `integrate.apply` | `drift integrate --yes` adds the Drift menu row and an executable post-update hook under `~/.config/omarchy` as one transaction, and says so when run again | `integrate::integrate_writes_the_menu_row_and_an_executable_hook` |
-| `integrate.undo` | `drift undo` and the history undo an integrate transaction by removing or restoring both files, and the undo plan names them | `integrate::undo_after_integrate_removes_what_integrate_added`, `integrate::the_history_lists_an_integrate_transaction_and_its_undo_plan_names_the_files` |
-| `widget.install` | `drift widget install` copies the plugin, enables it and places it on the bar | `widget::widget_install_copies_records_enables_and_places_the_plugin`, `widget::widget_dry_run_writes_nothing_and_no_place_skips_the_bar_command` |
-| `widget.sync` | `drift widget sync` refreshes the copy and leaves local edits unless forced | `widget::widget_sync_updates_shipped_files_and_yes_cannot_overwrite_local_edits_but_force_backs_them_up`, `widget::widget_sync_reads_the_pty_answer_before_replacing_an_edited_copy` |
-| `widget.remove` | `drift widget remove` disables the widget and deletes the copy | `widget::widget_remove_decline_keeps_the_copy_then_yes_removes_it_and_preserves_edits` |
-| `notify.send` | `drift notify` sends one notice when files drifted | `notify::notify_delivers_singular_and_plural_counts_with_the_click_command`, `notify::a_failed_notifier_is_reported_and_exits_two` |
-| `notify.skip` | `drift notify` sends nothing when nothing drifted, when an update runs or when notices are off | `notify::notify_skips_zero_drift_and_real_update_locks_but_allows_unlocked_leftovers`, `notify::notify_on_and_off_persist_across_processes_and_control_delivery` |
-| `notify.switch` | `drift notify on` and `off` keep the choice | `notify::notify_on_and_off_persist_across_processes_and_control_delivery` |
+| `integrate.apply` | `trigmark integrate --yes` adds the Trigmark menu row and an executable post-update hook under `~/.config/omarchy` as one transaction, and says so when run again | `integrate::integrate_writes_the_menu_row_and_an_executable_hook` |
+| `integrate.undo` | `trigmark undo` and the history undo an integrate transaction by removing or restoring both files, and the undo plan names them | `integrate::undo_after_integrate_removes_what_integrate_added`, `integrate::the_history_lists_an_integrate_transaction_and_its_undo_plan_names_the_files` |
+| `snapshot.environment` | Pre-upgrade snapshots honor the system root and store overrides, including the deprecated names | `integrate::snapshot_uses_the_renamed_root_and_store_with_legacy_fallbacks` |
+| `widget.install` | `trigmark widget install` copies the plugin, enables it and places it on the bar | `widget::widget_install_copies_records_enables_and_places_the_plugin`, `widget::widget_install_prefers_the_new_plugin_source_and_accepts_the_old_name`, `widget::widget_dry_run_writes_nothing_and_no_place_skips_the_bar_command` |
+| `widget.sync` | `trigmark widget sync` refreshes the copy and leaves local edits unless forced | `widget::widget_sync_updates_shipped_files_and_yes_cannot_overwrite_local_edits_but_force_backs_them_up`, `widget::widget_sync_reads_the_pty_answer_before_replacing_an_edited_copy` |
+| `widget.remove` | `trigmark widget remove` disables the widget and deletes the copy | `widget::widget_remove_decline_keeps_the_copy_then_yes_removes_it_and_preserves_edits` |
+| `notify.send` | `trigmark notify` sends one notice when files drifted | `notify::notify_delivers_singular_and_plural_counts_with_the_click_command`, `notify::a_failed_notifier_is_reported_and_exits_two` |
+| `notify.skip` | `trigmark notify` sends nothing when nothing drifted, when an update runs or when notices are off | `notify::notify_skips_zero_drift_and_real_update_locks_but_allows_unlocked_leftovers`, `notify::notify_on_and_off_persist_across_processes_and_control_delivery` |
+| `notify.switch` | `trigmark notify on` and `off` keep the choice | `notify::notify_on_and_off_persist_across_processes_and_control_delivery` |

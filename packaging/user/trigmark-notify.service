@@ -1,0 +1,7 @@
+[Unit]
+Description=Send a Trigmark notification after a settings upgrade
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/trigmark/trigmark-notify-after-upgrade
+TimeoutStartSec=infinity

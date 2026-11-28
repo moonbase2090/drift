@@ -1,8 +1,8 @@
 use crate::imports;
 use crate::lex::scan;
 
-pub const WRITER_CRATES: &[&str] = &["drift-apply", "drift-fixtures"];
-pub const TEST_ONLY_CRATE: &str = "drift-fixtures";
+pub const WRITER_CRATES: &[&str] = &["trigmark-apply", "trigmark-fixtures"];
+pub const TEST_ONLY_CRATE: &str = "trigmark-fixtures";
 
 const BANNED_WORDS: &[&str] = &[
     "remove_file",
@@ -368,28 +368,28 @@ mod tests {
 
     #[test]
     fn dev_dependency_on_fixtures_passes() {
-        let m = "[dependencies]\ndrift-core.workspace = true\n\n[dev-dependencies]\ndrift-fixtures.workspace = true\n";
+        let m = "[dependencies]\ntrigmark-core.workspace = true\n\n[dev-dependencies]\ntrigmark-fixtures.workspace = true\n";
         assert!(fixtures_dependency_violations(m).is_empty());
     }
 
     #[test]
     fn runtime_dependency_on_fixtures_fails() {
-        let m = "[package]\nname = \"x\"\n\n[dependencies]\ndrift-fixtures.workspace = true\n";
+        let m = "[package]\nname = \"x\"\n\n[dependencies]\ntrigmark-fixtures.workspace = true\n";
         assert_eq!(fixtures_dependency_violations(m).len(), 1);
     }
 
     #[test]
     fn build_and_target_dependencies_on_fixtures_fail() {
-        let m = "[build-dependencies]\ndrift-fixtures = { path = \"../drift-fixtures\" }\n[target.'cfg(unix)'.dependencies]\ndrift-fixtures.workspace = true\n";
+        let m = "[build-dependencies]\ntrigmark-fixtures = { path = \"../trigmark-fixtures\" }\n[target.'cfg(unix)'.dependencies]\ntrigmark-fixtures.workspace = true\n";
         assert_eq!(fixtures_dependency_violations(m).len(), 2);
     }
 
     #[test]
     fn table_inline_dotted_and_renamed_dependencies_fail() {
-        let table_form = "[dependencies.drift-fixtures]\nworkspace = true\n";
-        let inline = "dependencies = { drift-fixtures = { workspace = true } }\n";
-        let dotted = "dependencies.drift-fixtures.workspace = true\n";
-        let renamed = "[dependencies]\nfx = { package = 'drift-fixtures', path = 'p' }\n";
+        let table_form = "[dependencies.trigmark-fixtures]\nworkspace = true\n";
+        let inline = "dependencies = { trigmark-fixtures = { workspace = true } }\n";
+        let dotted = "dependencies.trigmark-fixtures.workspace = true\n";
+        let renamed = "[dependencies]\nfx = { package = 'trigmark-fixtures', path = 'p' }\n";
         for m in [table_form, inline, dotted, renamed] {
             assert_eq!(fixtures_dependency_violations(m).len(), 1, "{m}");
         }
@@ -397,7 +397,7 @@ mod tests {
 
     #[test]
     fn workspace_declaration_is_allowed() {
-        let m = "[workspace.dependencies]\ndrift-fixtures = { path = \"crates/drift-fixtures\" }\n";
+        let m = "[workspace.dependencies]\ntrigmark-fixtures = { path = \"crates/trigmark-fixtures\" }\n";
         assert!(fixtures_dependency_violations(m).is_empty());
     }
 
