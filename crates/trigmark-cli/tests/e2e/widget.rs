@@ -108,6 +108,25 @@ fn widget_install_copies_records_enables_and_places_the_plugin() {
 }
 
 #[test]
+fn widget_sync_installs_the_shipped_chip_and_status_model() {
+    let system = fixture();
+    run(&system, "install", &["--yes"], 0);
+    let qml = include_str!("../../../../plugin/BarWidget.qml");
+    let model = include_str!("../../../../plugin/TrigmarkStatus.js");
+    system.put("plugin-source/BarWidget.qml", qml);
+    system.put("plugin-source/TrigmarkStatus.js", model);
+    run(&system, "sync", &["--yes"], 0);
+    assert_eq!(
+        fs::read_to_string(installed(&system).join("BarWidget.qml")).unwrap(),
+        qml
+    );
+    assert_eq!(
+        fs::read_to_string(installed(&system).join("TrigmarkStatus.js")).unwrap(),
+        model
+    );
+}
+
+#[test]
 fn relative_xdg_homes_install_the_widget_and_record_under_home() {
     let system = fixture();
     let mut env = system.env();
