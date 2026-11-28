@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use drift_apply::{IntegrateMode, IntegrateOutcome, Roots};
+use drift_core::absolute_xdg_dir;
 
 pub fn run_integrate(
     roots: &Roots,
@@ -41,12 +42,14 @@ pub fn omarchy_config_from_env() -> Result<PathBuf, String> {
 fn omarchy_config_from(
     lookup: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<PathBuf, String> {
-    let var = |name: &str| lookup(name).filter(|value| !value.is_empty());
-    match (var("XDG_CONFIG_HOME"), var("HOME")) {
-        (Some(dir), _) => Ok(PathBuf::from(dir).join("omarchy")),
-        (None, Some(home)) => Ok(PathBuf::from(home).join(".config/omarchy")),
-        (None, None) => Err("HOME is not set".to_string()),
-    }
+    let config = absolute_xdg_dir(lookup("XDG_CONFIG_HOME")).or_else(|| {
+        lookup("HOME")
+            .filter(|home| !home.is_empty())
+            .map(|home| PathBuf::from(home).join(".config"))
+    });
+    config
+        .map(|base| base.join("omarchy"))
+        .ok_or_else(|| "HOME is not set".to_string())
 }
 
 pub(crate) fn report_update_lock(roots: &Roots, err: &mut dyn Write) -> Result<(), String> {
@@ -62,15 +65,11 @@ pub fn roots_from_env() -> Result<Roots, String> {
 
 fn roots_from(lookup: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<Roots, String> {
     let var = |name: &str| lookup(name).filter(|value| !value.is_empty());
-    let home = var("HOME").map(PathBuf::from);
-    let Some(live) = home.clone() else {
-        return Err("HOME is not set".to_string());
-    };
-    let state = match (var("XDG_STATE_HOME"), &home) {
-        (Some(dir), _) => PathBuf::from(dir),
-        (None, Some(home)) => home.join(".local/state"),
-        (None, None) => return Err("HOME is not set".to_string()),
-    };
+    let live = var("HOME")
+        .map(PathBuf::from)
+        .ok_or_else(|| "HOME is not set".to_string())?;
+    let state =
+        absolute_xdg_dir(lookup("XDG_STATE_HOME")).unwrap_or_else(|| live.join(".local/state"));
     let runtime = var("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/run"));
@@ -239,6 +238,30 @@ mod tests {
             omarchy_config_from(&env(&[("HOME", "/h"), ("XDG_CONFIG_HOME", "/c")])).unwrap(),
             PathBuf::from("/c/omarchy")
         );
+        assert_eq!(
+            omarchy_config_from(&env(&[("XDG_CONFIG_HOME", "/c")])).unwrap(),
+            PathBuf::from("/c/omarchy")
+        );
+        assert!(omarchy_config_from(&env(&[("XDG_CONFIG_HOME", "relative")])).is_err());
         assert!(omarchy_config_from(&env(&[])).is_err());
+    }
+
+    #[test]
+    fn relative_and_empty_xdg_homes_fall_back_for_widget_and_transaction_paths() {
+        for invalid in ["relative", ""] {
+            let lookup = |name: &str| match name {
+                "HOME" => Some("/h".into()),
+                "XDG_CONFIG_HOME" | "XDG_STATE_HOME" => Some(invalid.into()),
+                _ => None,
+            };
+            assert_eq!(
+                omarchy_config_from(&lookup).unwrap(),
+                PathBuf::from("/h/.config/omarchy")
+            );
+            assert_eq!(
+                roots_from(&lookup).unwrap().state,
+                PathBuf::from("/h/.local/state/drift")
+            );
+        }
     }
 }

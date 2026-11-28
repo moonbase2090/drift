@@ -2,7 +2,7 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::PathBuf;
 
-use crate::harness::Session;
+use crate::harness::{Launch, Session};
 use crate::system::System;
 
 const FIRST: &str = "Item { property string revision: \"one\" }\n";
@@ -103,6 +103,39 @@ fn widget_install_copies_records_enables_and_places_the_plugin() {
     assert!(text.contains("already up to date"), "{text}");
     assert_eq!(fs::read(record(&system)).unwrap(), previous);
     assert!(backups(&system).is_empty());
+}
+
+#[test]
+fn relative_xdg_homes_install_the_widget_and_record_under_home() {
+    let system = fixture();
+    let mut env = system.env();
+    env.extend([
+        ("XDG_CONFIG_HOME".into(), "relative-config".into()),
+        ("XDG_STATE_HOME".into(), "relative-state".into()),
+        (
+            "DRIFT_PLUGIN_DIR".into(),
+            source(&system).display().to_string(),
+        ),
+    ]);
+    let mut session = Session::start_in(
+        Launch {
+            program: env!("CARGO_BIN_EXE_drift"),
+            args: vec!["widget".into(), "install".into(), "--yes".into()],
+            env,
+            size: (180, 40),
+        },
+        system.root(),
+    );
+    assert_eq!(session.wait_exit(), 0, "{}", session.screen().text());
+    assert!(
+        !system.root().join("relative-config").exists(),
+        "wrote under relative-config"
+    );
+    assert!(
+        !system.root().join("relative-state").exists(),
+        "wrote under relative-state"
+    );
+    assert_copy(&system, FIRST);
 }
 
 #[test]

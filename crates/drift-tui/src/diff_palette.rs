@@ -1,6 +1,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use drift_core::absolute_xdg_dir;
 use lunatui_core::Color;
 use lunatui_theme::{Theme, Token, Variant};
 
@@ -228,10 +229,10 @@ fn colors_path() -> Option<PathBuf> {
 }
 
 fn colors_path_in(state: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
-    let base = match state {
-        Some(dir) if !dir.is_empty() => PathBuf::from(dir),
-        _ => PathBuf::from(home?).join(".local/state"),
-    };
+    let base = absolute_xdg_dir(state).or_else(|| {
+        home.filter(|dir| !dir.is_empty())
+            .map(|dir| PathBuf::from(dir).join(".local/state"))
+    })?;
     Some(base.join("omarchy/current/theme/colors.toml"))
 }
 
@@ -342,6 +343,12 @@ mod tests {
             colors_path_in(Some("".into()), Some("/home/me".into())),
             Some(PathBuf::from("/home/me/.local/state").join(wanted))
         );
+        assert_eq!(
+            colors_path_in(Some("relative".into()), Some("/home/me".into())),
+            Some(PathBuf::from("/home/me/.local/state").join(wanted))
+        );
+        assert_eq!(colors_path_in(Some("relative".into()), None), None);
+        assert_eq!(colors_path_in(None, Some("".into())), None);
         assert_eq!(colors_path_in(None, None), None);
     }
 
