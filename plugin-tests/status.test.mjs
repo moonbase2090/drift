@@ -8,13 +8,13 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const source = fs.readFileSync(path.join(root, "plugin/DriftStatus.js"), "utf8");
+const source = fs.readFileSync(path.join(root, "plugin/TrigmarkStatus.js"), "utf8");
 const context = {};
 vm.runInNewContext(source.replace(/^\.pragma library\s*$/m, ""), context);
 const model = context;
 
 function stubDir(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "drift-stub-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trigmark-stub-"));
   for (const [name, body] of Object.entries(files)) {
     const file = path.join(dir, name);
     fs.writeFileSync(file, `#!/bin/sh\n${body}\n`);
@@ -34,7 +34,7 @@ function probe(command, dir) {
 
 function binary(version, status = 'echo \'{"text":"","tooltip":""}\'; exit 0') {
   return stubDir({
-    drift: `case "$1" in --version) echo "drift ${version}";; status) ${status};; esac`,
+    trigmark: `case "$1" in --version) echo "trigmark ${version}";; status) ${status};; esac`,
   });
 }
 
@@ -43,7 +43,7 @@ test("a missing binary shows the install hint and nothing runs it", () => {
   const check = model.checkBinary(probe(model.VERSION_COMMAND, empty));
   assert.equal(check.ok, false);
   assert.equal(check.view.visible, true);
-  assert.equal(check.view.text, "Drift missing");
+  assert.equal(check.view.text, "Trigmark missing");
   assert.match(check.view.tooltip, /not installed/);
   assert.match(check.view.tooltip, /docs\/install\.md/);
   assert.equal(check.view.clickable, false);
@@ -76,7 +76,7 @@ test("a binary that is too old or too new shows a mismatch message", () => {
   ]) {
     const check = model.checkBinary(probe(model.VERSION_COMMAND, binary(version)));
     assert.equal(check.ok, false, version);
-    assert.equal(check.view.text, "Drift mismatch");
+    assert.equal(check.view.text, "Trigmark mismatch");
     assert.match(check.view.tooltip, advice);
     assert.ok(check.view.tooltip.includes(version), version);
     assert.equal(check.view.clickable, false);
@@ -84,23 +84,23 @@ test("a binary that is too old or too new shows a mismatch message", () => {
 });
 
 test("a binary whose version cannot be read is a mismatch, not silence", () => {
-  const garbled = stubDir({ drift: 'echo "hello"' });
+  const garbled = stubDir({ trigmark: 'echo "hello"' });
   const check = model.checkBinary(probe(model.VERSION_COMMAND, garbled));
   assert.equal(check.ok, false);
-  assert.equal(check.view.text, "Drift mismatch");
-  const failing = stubDir({ drift: "exit 2" });
+  assert.equal(check.view.text, "Trigmark mismatch");
+  const failing = stubDir({ trigmark: "exit 2" });
   const failed = model.checkBinary(probe(model.VERSION_COMMAND, failing));
-  assert.equal(failed.view.text, "Drift mismatch");
+  assert.equal(failed.view.text, "Trigmark mismatch");
 });
 
 test("a failing status run is shown instead of hiding the widget", () => {
   const dir = binary("0.1.0", "exit 2");
   const view = model.fromStatus(probe(model.STATUS_COMMAND, dir));
   assert.equal(view.visible, true);
-  assert.equal(view.text, "Drift error");
+  assert.equal(view.text, "Trigmark error");
   assert.match(view.tooltip, /exit 2/);
   const lost = model.fromStatus("");
-  assert.equal(lost.text, "Drift error");
+  assert.equal(lost.text, "Trigmark error");
 });
 
 test("only the minor version has to match, not the patch", () => {
@@ -117,7 +117,7 @@ test("the widget version is the manifest version and the package version", () =>
   assert.equal(model.WIDGET_VERSION, found[1]);
 });
 
-test("the widget never installs anything and only opens Drift when it works", () => {
+test("the widget never installs anything and only opens Trigmark when it works", () => {
   const qml = fs.readFileSync(path.join(root, "plugin/BarWidget.qml"), "utf8");
   assert.doesNotMatch(qml + source, /pacman -S|pkg aur add|\bparu\b|\byay\b/);
   assert.match(qml, /root\.clickable/);

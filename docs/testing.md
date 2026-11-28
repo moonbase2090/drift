@@ -1,6 +1,6 @@
 # Interaction tests
 
-The tests in `crates/drift-cli/tests/e2e/` drive the real `drift` binary the way a person does. Each test builds a fixture system in a temporary directory (a home, the Omarchy templates, the pacman database and a state directory, all under `DRIFT_ROOT`), starts `drift` on a pseudo-terminal, sends keys or mouse clicks, and reads what the program drew. [The feature map](feature-map.md) lists every interaction and the test that covers it.
+The tests in `crates/trigmark-cli/tests/e2e/` drive the real `trigmark` binary the way a person does. Each test builds a fixture system in a temporary directory (a home, the Omarchy templates, the pacman database and a state directory, all under `TRIGMARK_ROOT`), starts `trigmark` on a pseudo-terminal, sends keys or mouse clicks, and reads what the program drew. [The feature map](feature-map.md) lists every interaction and the test that covers it.
 
 ## What the test suite needs
 
@@ -8,7 +8,7 @@ The tests in `crates/drift-cli/tests/e2e/` drive the real `drift` binary the way
 
 - a C toolchain and `pkg-config` (`build-essential pkg-config`)
 - `libalpm-dev`. The notify tests load `libalpm` at run time to hold a real package-manager lock, and `a_libalpm_transaction_suppresses_until_the_lock_is_removed` fails with "libalpm is not available" without it.
-- `nodejs`. `the_bar_widget_model_passes_its_node_tests` runs the widget model tests with `node --test` and fails when `node` is missing. Set `DRIFT_SKIP_JS_TESTS=1` to skip it on a machine without node.
+- `nodejs`. `the_bar_widget_model_passes_its_node_tests` runs the widget model tests with `node --test` and fails when `node` is missing. Set `TRIGMARK_SKIP_JS_TESTS=1` to skip it on a machine without node.
 
 A missing prerequisite fails those tests on purpose, so a machine that lacks one cannot report a clean run.
 
@@ -16,7 +16,7 @@ A missing prerequisite fails those tests on purpose, so a machine that lacks one
 
 - The program runs on a pseudo-terminal of a chosen size. A reader thread feeds everything it prints to a terminal emulator (`vt100`).
 - A test never sleeps. It waits on the screen: `wait_for` re-checks a condition every time a frame arrives and fails with the screen text when 30 seconds pass. The limit is a bound on failure, not a delay.
-- The screen a test sees is the last complete frame. Drift wraps each frame in the synchronized-update markers (`CSI ? 2026 h` and `l`), and the harness only publishes at the end marker, so a test cannot see a half-drawn screen.
+- The screen a test sees is the last complete frame. Trigmark wraps each frame in the synchronized-update markers (`CSI ? 2026 h` and `l`), and the harness only publishes at the end marker, so a test cannot see a half-drawn screen.
 - Keys are written as the bytes a terminal sends, and a click is an SGR mouse report at a cell found by searching the screen for its text.
 - A test that writes checks the files on disk afterwards, in the fixture's own directories.
 
@@ -38,6 +38,8 @@ Theme tests inspect foreground and background colors from completed terminal fra
 
 ## Config and CLI diagnostic guards
 
-`cargo test -p drift-cli --test config_and_messages` runs the real binary against isolated config, package and lock fixtures. It checks snapshot contents for XDG config precedence and fallback, error paths, dimension overflow, and lock diagnostics on commands that have nothing to change.
+`cargo test -p trigmark-cli --test config_and_messages` runs the real binary against isolated config, package and lock fixtures. It checks snapshot contents for XDG config precedence and fallback, error paths, dimension overflow, and lock diagnostics on commands that have nothing to change.
 
 From a clean, idle worktree, run `python scripts/check-config-cli-guards.py`. It temporarily breaks config selection, overflow reporting and each no-op lock diagnostic, requires each named regression test to fail, restores the source and reruns the suite. Logs and the head-stamped summary go under `target/config-cli-guard-proof/`. Compiler errors do not count as caught regressions.
+
+Set `TRIGMARK_BORDERS=1` when running `every_screen_and_overlay_uses_the_lunatui_line_sets` with `--nocapture` to print the border masks. The deprecated `DRIFT_BORDERS` spelling selects the old output prefix for this release. The new spelling takes precedence.

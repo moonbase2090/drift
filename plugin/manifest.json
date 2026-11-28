@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "id": "drift.status",
-  "name": "Drift",
+  "id": "io.github.moonbase2090.trigmark",
+  "name": "Trigmark",
   "version": "0.1.4",
-  "description": "Shows the drifted configuration count and opens Drift on click.",
+  "description": "Shows the drifted configuration count and opens Trigmark on click.",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Drift",
+    "displayName": "Trigmark",
     "description": "Drifted configuration count",
     "category": "Status",
     "allowMultiple": false,

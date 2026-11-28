@@ -21,7 +21,7 @@ def main():
         logs = ROOT / "target/config-cli-guard-proof"
         logs.mkdir(parents=True, exist_ok=True)
         summary = {"head": head, "mutants": [], "restored": False}
-        command = ["cargo", "test", "-p", "drift-cli", "--test", "config_and_messages"]
+        command = ["cargo", "test", "-p", "trigmark-cli", "--test", "config_and_messages"]
 
         def run(name, test=None):
             args = command + ([test, "--", "--exact"] if test else [])
@@ -35,13 +35,13 @@ def main():
 
         run("baseline")
         recipes = [
-            ("config", "scan.rs", "let path = &paths.user_config;", 'let path = &paths.source.home.join(".config/drift/config.toml");', "snapshot_uses_xdg_config_instead_of_a_broken_home_config"),
+            ("config", "scan.rs", "let path = &paths.user_config;", 'let path = &paths.source.home.join(".config/trigmark/config.toml");', "snapshot_uses_xdg_config_instead_of_a_broken_home_config"),
             ("range", "main.rs", "must be between 1 and 65535", "needs a number", "dimensions_report_out_of_range_numbers_as_range_errors"),
             ("integrate-lock", "environment.rs", "report_update_lock(roots, err)?;", "let _ = (roots, &mut *err);", "an_already_integrated_install_reports_the_held_lock_without_writing"),
             ("resolve-lock", "resolve.rs", "crate::environment::report_update_lock(env.roots, err)?;", "let _ = (env.roots, &mut *err);", "resolving_an_unchanged_file_reports_the_held_lock_without_writing"),
         ]
         for name, file, before, after, test in recipes:
-            path = ROOT / "crates/drift-cli/src" / file
+            path = ROOT / "crates/trigmark-cli/src" / file
             original = path.read_bytes()
             assert original.count(before.encode()) == 1, name
             try:

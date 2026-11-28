@@ -1,0 +1,20 @@
+[package]
+name = "trigmark-source"
+description = "Read-only providers for base, ours and theirs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+trigmark-core.workspace = true
+flate2 = "1"
+sha2 = "0.10"
+tar = "0.4"
+zstd = "0.13.4"
+
+[dev-dependencies]
+serde_json = "1"
+trigmark-fixtures.workspace = true

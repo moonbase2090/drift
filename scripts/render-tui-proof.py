@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render DRIFT_FRAME records from a real render_once test run as an animated GIF."""
+"""Render TRIGMARK_FRAME records from a real render_once test run as an animated GIF."""
 import json
 from pathlib import Path
 import re
@@ -40,11 +40,11 @@ def frame_svg(frame):
 
 def main():
     source, output = map(Path, sys.argv[1:])
-    frames = [json.loads(line.partition('DRIFT_FRAME ')[2])
-              for line in source.read_text().splitlines() if 'DRIFT_FRAME ' in line]
+    frames = [json.loads(line.partition('TRIGMARK_FRAME ')[2])
+              for line in source.read_text().splitlines() if 'TRIGMARK_FRAME ' in line]
     if not frames:
-        raise SystemExit('No DRIFT_FRAME records; run the capture test with DRIFT_CAPTURE=1 and --nocapture.')
-    with tempfile.TemporaryDirectory(prefix='drift-tui-proof-') as scratch:
+        raise SystemExit('No TRIGMARK_FRAME records; run the capture test with TRIGMARK_CAPTURE=1 and --nocapture.')
+    with tempfile.TemporaryDirectory(prefix='trigmark-tui-proof-') as scratch:
         paths = []
         for index, frame in enumerate(frames):
             path = Path(scratch) / f'{index:03}.svg'
