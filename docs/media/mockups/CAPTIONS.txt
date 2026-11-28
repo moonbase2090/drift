@@ -1,3 +1,5 @@
+These mockups predate the rename from Drift to Trigmark.
+
 Theme used for the proposed (after) frames: Omarchy Tokyo Night
   Source: https://github.com/omacom/omarchy/blob/quattro/themes/tokyo-night/colors.toml
   (quattro branch). Bar typography from default/themed/shell.toml.tpl

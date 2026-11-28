@@ -1,9 +1,8 @@
 use std::ffi::OsString;
 use std::fs;
 use std::io::Write;
-use std::path::PathBuf;
 
-use trigmark_core::{registry_from_user_config, Registry, ScanReport};
+use trigmark_core::{absolute_xdg_dir, registry_from_user_config, Registry, ScanReport};
 use trigmark_source::{
     build_report, read_ignored, trigmark_share, trigmark_state, ResolvePaths, ScanPaths,
     SourcePaths,
@@ -40,15 +39,12 @@ pub fn paths_from_env() -> ScanPaths {
 }
 
 pub fn paths_from(source: SourcePaths, lookup: &dyn Fn(&str) -> Option<OsString>) -> ScanPaths {
-    let directory = |name: &str| {
-        lookup(name)
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    let data_home = directory("XDG_DATA_HOME").unwrap_or_else(|| source.home.join(".local/share"));
-    let state_home =
-        directory("XDG_STATE_HOME").unwrap_or_else(|| source.home.join(".local/state"));
-    let config_home = directory("XDG_CONFIG_HOME").unwrap_or_else(|| source.home.join(".config"));
+    let data_home = absolute_xdg_dir(lookup("XDG_DATA_HOME"))
+        .unwrap_or_else(|| source.home.join(".local/share"));
+    let state_home = absolute_xdg_dir(lookup("XDG_STATE_HOME"))
+        .unwrap_or_else(|| source.home.join(".local/state"));
+    let config_home =
+        absolute_xdg_dir(lookup("XDG_CONFIG_HOME")).unwrap_or_else(|| source.home.join(".config"));
     ScanPaths {
         user_config: config_home.join("trigmark/config.toml"),
         resolve: ResolvePaths {
@@ -107,6 +103,7 @@ mod tests {
     use flate2::write::GzEncoder;
     use flate2::Compression;
     use sha2::{Digest, Sha256};
+    use std::path::PathBuf;
     use trigmark_fixtures::{hash_tree, MaterializedRoot, RootBuilder};
 
     use super::*;

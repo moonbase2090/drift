@@ -2,6 +2,7 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::process::CommandExt;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
@@ -173,6 +174,10 @@ fn set_size(fd: i32, size: (u16, u16)) {
 
 impl Session {
     pub fn start(launch: Launch<'_>) -> Session {
+        Self::start_in(launch, Path::new("."))
+    }
+
+    pub fn start_in(launch: Launch<'_>, cwd: &Path) -> Session {
         let mut master = -1;
         let mut slave = -1;
         let opened = unsafe {
@@ -189,7 +194,7 @@ impl Session {
         let master = unsafe { File::from_raw_fd(master) };
         let slave = unsafe { File::from_raw_fd(slave) };
         let mut command = Command::new(launch.program);
-        command.args(&launch.args).env_clear();
+        command.current_dir(cwd).args(&launch.args).env_clear();
         for (key, value) in &launch.env {
             command.env(key, value);
         }
