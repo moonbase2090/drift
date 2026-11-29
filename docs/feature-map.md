@@ -120,10 +120,10 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | Id | Interaction | Tests |
 |---|---|---|
 | `plan.confirm` | `y` or Enter on Confirm writes | `plan::y_confirms_and_writes_the_file_a_backup_and_one_transaction`, `plan::enter_on_the_confirm_button_writes_after_tab_moves_the_focus_to_it`, `plan::clicking_the_confirm_button_writes` |
-| `plan.cancel` | `n`, `q`, Esc or Enter on Cancel writes nothing | `plan::n_cancels_and_changes_nothing`, `plan::q_cancels_the_plan_instead_of_quitting_and_changes_nothing`, `plan::escape_cancels_and_changes_nothing`, `plan::enter_on_the_default_cancel_button_changes_nothing`, `plan::clicking_the_cancel_button_changes_nothing` |
+| `plan.cancel` | `n`, `q`, Esc or Enter on Cancel writes nothing | `plan::n_cancels_and_changes_nothing`, `plan::q_cancels_the_plan_instead_of_quitting_and_changes_nothing`, `plan::escape_cancels_and_changes_nothing`, `plan::enter_on_the_default_cancel_button_changes_nothing`, `plan::clicking_the_cancel_button_changes_nothing`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
 | `plan.focus` | Tab, Left, Right, `h` and `l` move between the buttons | `plan::tab_arrows_h_and_l_move_between_the_buttons` |
 | `plan.select` | `j`, `k`, arrows, Home and End select a file | `plan::j_k_arrows_home_and_end_select_a_file_in_the_plan`, `plan::clicking_a_file_in_the_plan_selects_it`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
-| `plan.expand` | `d` expands or collapses the selected file's diff | `plan::d_expands_the_selected_files_diff_and_a_second_d_collapses_it` |
+| `plan.expand` | `d` expands or collapses the selected file's diff | `plan::d_expands_the_selected_files_diff_and_a_second_d_collapses_it`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
 
 ## Window and theme
 

@@ -317,17 +317,44 @@ fn graphite_plan_selects_expands_and_cancels_without_writing() {
     session.press("a");
     session.wait_for_text("marked");
     session.press("t");
-    card_image(&session);
+    let first = card_image(&session);
     session.click(0, 0);
+    let second_file_row = 7;
+    session.click(30, second_file_row);
+    let second_expanded = card_image(&session);
+    session.click(30, second_file_row);
+    let second_collapsed = card_image(&session);
+    assert!(
+        second_expanded != second_collapsed,
+        "the second file's diff toggles"
+    );
+    assert!(first != second_collapsed, "the selected row moves");
+    session.press("k");
+    assert!(card_image(&session) == first, "k restores the first row");
     session.press("j");
-    card_image(&session);
+    assert!(
+        card_image(&session) == second_collapsed,
+        "j selects the second row"
+    );
     session.press("d");
-    card_image(&session);
+    assert!(
+        card_image(&session) == second_expanded,
+        "d opens the selected diff"
+    );
+    session.press("d");
+    assert!(
+        card_image(&session) == second_collapsed,
+        "d collapses that diff"
+    );
     session.press(TAB);
     card_image(&session);
     session.press(ESC);
     session.wait_for_text("Cancelled");
     assert_eq!(system.read_live("hypr/looknfeel.lua"), before);
+    session.press("G");
+    session.wait_for("tree navigation after cancelling", |s| {
+        selected_is(s, "waybar/")
+    });
     session.press("q");
     assert_eq!(session.wait_exit(), 0);
 }
