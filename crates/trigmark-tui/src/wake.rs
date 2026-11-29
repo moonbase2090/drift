@@ -1,12 +1,12 @@
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::Duration;
 
-static ARMED: AtomicBool = AtomicBool::new(false);
+static WAKE_PIPE: Mutex<Option<std::io::PipeWriter>> = Mutex::new(None);
 static TERMINAL: AtomicI32 = AtomicI32::new(-1);
 static CONTROL: AtomicI32 = AtomicI32::new(-1);
 
@@ -89,17 +89,16 @@ impl Wake {
 }
 
 pub(crate) fn arm(wake: &Wake) -> io::Result<()> {
-    if ARMED.swap(true, Ordering::SeqCst) {
-        return Ok(());
-    }
-    if let Err(error) = install(wake) {
-        ARMED.store(false, Ordering::SeqCst);
-        return Err(error);
-    }
+    let mut installed = WAKE_PIPE.lock().unwrap_or_else(|err| err.into_inner());
+    let pipe = match installed.as_ref() {
+        Some(pipe) => pipe,
+        None => installed.insert(install()?),
+    };
+    wake.attach(pipe.try_clone()?);
     Ok(())
 }
 
-fn install(wake: &Wake) -> io::Result<()> {
+fn install() -> io::Result<std::io::PipeWriter> {
     let input = duplicate_stdin()?;
     let (merged_read, merged_write) = io::pipe()?;
     let (wake_read, wake_write) = io::pipe()?;
@@ -117,8 +116,7 @@ fn install(wake: &Wake) -> io::Result<()> {
     thread::Builder::new()
         .name(String::from("trigmark-wake"))
         .spawn(move || forward(input, wake_read, control_read, merged_write))?;
-    wake.attach(wake_write);
-    Ok(())
+    Ok(wake_write)
 }
 
 fn duplicate_stdin() -> io::Result<File> {

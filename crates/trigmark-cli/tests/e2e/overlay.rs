@@ -264,6 +264,18 @@ fn graphite_help_scrolls_and_escape_returns_to_the_tree() {
         top == card_image(&session),
         "scrolling back restores the first image"
     );
+    let theme_file = "home/.local/state/omarchy/current/theme/colors.toml";
+    let original = std::fs::read_to_string(system.root().join(theme_file)).unwrap();
+    system.put(theme_file, original.replace("#7aa2f7", "#e65b85"));
+    assert!(
+        top != card_image(&session),
+        "the open card repaints its accent"
+    );
+    system.put(theme_file, original);
+    assert!(
+        top == card_image(&session),
+        "restoring the theme restores the card"
+    );
     session.press(ESC);
     session.wait_for_output(b"\x1b_Ga=d,");
     session.press("G");

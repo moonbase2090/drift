@@ -63,6 +63,10 @@ pub fn roots_from_env() -> Result<Roots, String> {
     roots_from(&|name| std::env::var_os(name))
 }
 
+pub(crate) fn runtime_dir(value: Option<std::ffi::OsString>) -> PathBuf {
+    absolute_xdg_dir(value).unwrap_or_else(|| PathBuf::from("/run"))
+}
+
 fn roots_from(lookup: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<Roots, String> {
     let var = |name: &str| lookup(name).filter(|value| !value.is_empty());
     let live = var("HOME")
@@ -70,9 +74,7 @@ fn roots_from(lookup: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<Roo
         .ok_or_else(|| "HOME is not set".to_string())?;
     let state =
         absolute_xdg_dir(lookup("XDG_STATE_HOME")).unwrap_or_else(|| live.join(".local/state"));
-    let runtime = var("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/run"));
+    let runtime = runtime_dir(lookup("XDG_RUNTIME_DIR"));
     Ok(Roots {
         live,
         state: state.join("trigmark"),
@@ -244,6 +246,19 @@ mod tests {
         );
         assert!(omarchy_config_from(&env(&[("XDG_CONFIG_HOME", "relative")])).is_err());
         assert!(omarchy_config_from(&env(&[])).is_err());
+    }
+
+    #[test]
+    fn relative_runtime_dir_uses_the_system_update_lock() {
+        let lookup = |name: &str| match name {
+            "HOME" => Some("/h".into()),
+            "XDG_RUNTIME_DIR" => Some("runtime".into()),
+            _ => None,
+        };
+        assert_eq!(
+            roots_from(&lookup).unwrap().omarchy_lock,
+            PathBuf::from("/run/omarchy-update.lock")
+        );
     }
 
     #[test]

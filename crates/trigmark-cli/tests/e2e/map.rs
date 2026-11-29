@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-const MODULES: [&str; 11] = [
+const MODULES: [&str; 12] = [
+    "splash",
     "tree",
     "filter",
     "diff",

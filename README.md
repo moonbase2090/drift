@@ -29,6 +29,10 @@ In a tracked file's diff, choose the result and press `w` to review the real tra
 
 ## Review screen
 
+On an interactive launch, the Trigmark wordmark draws in as the first scan runs. The tree unfolds and a scanline reveals the review. Press any key to skip. Set `splash = false` at the top of your Trigmark config to open the review directly. Trigmark also skips the animation when `NO_COLOR` or `TRIGMARK_REDUCED_MOTION` is set.
+
+![Trigmark startup on a terminal with a fixture home](docs/media/startup.gif)
+
 `trigmark` opens a screen with a header, a path tree, and the key hints taken from the keymap. While a scan is running the tree shows a scanning row, and the rest of the screen still takes input. Press `r` to scan again, or `u`, on the tree, the diff or the history, to undo the newest transaction (the same plan dialog as the history opens first, and nothing is written until you confirm; in the history `u` undoes the selected row, which starts on the newest). A change under a tracked root starts one follow-up scan after a short pause, including when many changes arrive together. Press `q`, or click Quit, to leave. The terminal is restored when the screen closes. The screen follows the terminal when its size changes, whichever screen or dialog is open, and repaints at the new size.
 
 ![The Trigmark review tree and Help screen](docs/media/trigmark-review.gif)
@@ -59,7 +63,9 @@ The capture below is the real program in a 170-column terminal, where five colum
 
 ![Two panes below 200 columns](docs/media/four-fallback.gif)
 
-Changed lines are tinted across the whole row, like a git diff. In the two-pane view a line only ours has is green with a `+` in the gutter, a line only theirs has is red with a `-`, and a line changed on both sides is yellow with a `~`. The exact changed characters get a stronger tint of the same color. Where one side has no line, a blank filler row keeps the two panes level and takes no line number. Four-pane, stacked and result views use the same marks. The colors come from the active Omarchy theme (`colors.toml` in its state directory) and fall back to fixed readable colors when no theme is found.
+Changed lines are tinted across the whole row, like a git diff. In the two-pane view a line only ours has is green with a `+` in the gutter, a line only theirs has is red with a `-`, and a line changed on both sides is yellow with a `~`. The exact changed characters get a stronger tint of the same color. Where one side has no line, a blank filler row keeps the two panes level and takes no line number. Four-pane, stacked and result views use the same marks. The review screen follows the active Omarchy theme. Changing themes repaints the tree, diff, dialogs and Help while keeping your place. Trigmark uses the built-in dark palette if it cannot read the theme.
+
+![The same marked file under dark and light Omarchy themes](docs/media/live-theme.gif)
 
 ![Tinted diff rows](docs/media/diff-rows.gif)
 
@@ -101,7 +107,7 @@ Every action has a key, and every action can be reached with the mouse. [docs/in
 
 ![Clickable diff hint bar](docs/media/diff-hints.gif)
 
-When the active Omarchy theme sets its mode to light, Trigmark uses Lunatui's light variant. A dark mode, any other mode, or a missing colors file keeps the dark variant. Text on the light surface stays above the contrast bar. The light variant's accent and status colours still fall short of it. The diff row tints and gutter marks are checked at 4.5:1 against the built-in hues and four Omarchy themes (dark, light, rose and grey) on both Lunatui themes; a gutter mark whose theme colour would vanish on its row is lightened or darkened until it reads.
+Trigmark uses the light Lunatui palette when the theme sets `mode = "light"`. It adjusts text, accent and status colors for contrast against the theme surfaces. Diff gutter marks also adjust to keep at least 4.5:1 contrast against their tinted rows.
 
 ## Empty and error states
 

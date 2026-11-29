@@ -4,7 +4,7 @@ pub fn capture(name: &str, grid: &Grid, clusters: &ClusterTable) {
     if std::env::var_os("TRIGMARK_CAPTURE").is_none() {
         return;
     }
-    let theme = crate::diff_palette::active_theme();
+    let theme = crate::theme::ThemeColors::default().chrome;
     let defaults = format!(
         "{:?} {:?}",
         theme.resolve(lunatui_theme::Token::TextPrimary),
