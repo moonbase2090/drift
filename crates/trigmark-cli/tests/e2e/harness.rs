@@ -1,3 +1,5 @@
+use base64::{engine::general_purpose::STANDARD, Engine};
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd};
@@ -37,6 +39,8 @@ struct Terminal {
     open: bool,
     closed: bool,
     raster_sizes: Vec<(u32, u32)>,
+    sample_at: Option<(usize, usize)>,
+    placed_samples: HashMap<(u16, u16), [u8; 4]>,
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
@@ -178,6 +182,8 @@ fn set_size(fd: i32, size: (u16, u16)) {
 struct Kitty {
     pending: Vec<u8>,
     answered: bool,
+    sample: Option<(u32, usize)>,
+    image_samples: HashMap<u32, [u8; 4]>,
 }
 
 impl Kitty {
@@ -197,14 +203,36 @@ impl Kitty {
             };
             let header = self.pending[3..end].split(|b| *b == b';').next().unwrap();
             let fields = std::str::from_utf8(header).unwrap();
+            let number = |key: &str| {
+                fields
+                    .split(',')
+                    .find_map(|f| f.strip_prefix(key)?.parse::<u32>().ok())
+            };
             if fields.split(',').any(|f| f == "a=t") {
-                let get = |name: &str| {
-                    fields
-                        .split(',')
-                        .find_map(|f| f.strip_prefix(name)?.parse::<u32>().ok())
-                };
-                if let (Some(w), Some(h)) = (get("s="), get("v=")) {
+                if let (Some(w), Some(h)) = (number("s="), number("v=")) {
+                    self.sample = terminal.sample_at.and_then(|(x, y)| {
+                        (x < w as usize && y < h as usize)
+                            .then_some((number("i=")?, (y * w as usize + x) * 4))
+                    });
                     terminal.raster_sizes.push((w, h));
+                }
+            }
+            if let Some((id, offset)) = self.sample {
+                if let Some(payload) = self.pending[3..end].splitn(2, |b| *b == b';').nth(1) {
+                    let bytes = STANDARD.decode(payload).unwrap();
+                    if offset >= bytes.len() {
+                        self.sample = Some((id, offset - bytes.len()));
+                    } else {
+                        self.image_samples
+                            .insert(id, bytes[offset..offset + 4].try_into().unwrap());
+                        self.sample = None;
+                    }
+                }
+            }
+            if fields.split(',').any(|f| f == "a=p") {
+                if let Some(pixel) = number("i=").and_then(|id| self.image_samples.get(&id)) {
+                    let (row, col) = terminal.parser.screen().cursor_position();
+                    terminal.placed_samples.insert((col, row), *pixel);
                 }
             }
             self.pending.drain(..end + 2);
@@ -288,6 +316,8 @@ impl Session {
                 open: false,
                 closed: false,
                 raster_sizes: Vec::new(),
+                sample_at: None,
+                placed_samples: HashMap::new(),
             }),
             changed: Condvar::new(),
         });
@@ -357,6 +387,28 @@ impl Session {
 
     pub fn has_raster(&self, size: (u32, u32)) -> bool {
         self.shared.lock().raster_sizes.contains(&size)
+    }
+
+    pub fn sample_rasters_at(&self, x: usize, y: usize) {
+        self.shared.lock().sample_at = Some((x, y));
+    }
+
+    pub fn wait_for_pill_colors(&self, expected: &[((u16, u16), [u8; 4])]) {
+        let matches = |t: &Terminal| {
+            expected
+                .iter()
+                .all(|(pos, pixel)| t.placed_samples.get(pos) == Some(pixel))
+        };
+        let (guard, _) = self
+            .shared
+            .changed
+            .wait_timeout_while(self.shared.lock(), PATIENCE, |t| !matches(t))
+            .unwrap();
+        assert!(
+            matches(&guard),
+            "expected {expected:?}, sampled {:?}",
+            guard.placed_samples
+        );
     }
 
     pub fn wait_for_raster(&self, size: (u32, u32)) {

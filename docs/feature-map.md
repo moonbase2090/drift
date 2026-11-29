@@ -107,6 +107,7 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | `diff.focus-previous` | Shift+Tab moves it back | `diff::tab_and_shift_tab_move_the_pane_focus` |
 | `diff.widen` | `]` widens the focused pane | `diff::bracket_keys_widen_and_narrow_the_focused_pane`, `diff::dragging_a_divider_resizes_the_panes` |
 | `diff.narrow` | `[` narrows it | `diff::bracket_keys_widen_and_narrow_the_focused_pane`, `diff::dragging_a_divider_resizes_the_panes` |
+| `diff.graphite-focus` | The focused pane has a filled heading pill. Tab moves the fill to the next pane and Shift-Tab moves it back. | `diff::graphite_tab_moves_the_filled_pill_between_diff_panes` |
 | `diff.down` | Down scrolls the panes together | `diff::down_and_up_scroll_every_pane_together`, `diff::the_mouse_wheel_scrolls_the_panes` |
 | `diff.up` | Up scrolls back | `diff::down_and_up_scroll_every_pane_together`, `diff::the_mouse_wheel_scrolls_the_panes` |
 | `diff.mine` | `o` takes my side for the hunk | `diff::o_keeps_mine_for_the_hunk_and_the_plan_writes_nothing`, `diff::the_choice_keys_have_click_targets_in_the_header` |
