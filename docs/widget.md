@@ -25,3 +25,15 @@ The count is the same one `trigmark status --bar` prints, so you can try the wid
 ```sh
 trigmark status --bar
 ```
+
+## Restore an archived Drift widget
+
+During migration, `trigmark widget sync` prints the location of the archived `drift.status` folder. To restore a previously visible widget, move that folder back to `drift.status` in your plugins directory, then run
+
+```sh
+omarchy-shell shell rescanPlugins
+omarchy plugin enable drift.status --before io.github.moonbase2090.trigmark
+omarchy plugin disable io.github.moonbase2090.trigmark
+```
+
+If the old widget was disabled, restoring its folder and rescanning the plugins restores that state.

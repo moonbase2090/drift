@@ -446,7 +446,7 @@ fn migrate_widget(
                 .values()
                 .filter_map(|v| v.as_array())
                 .flatten()
-                .any(|entry| entry["id"] == "drift.status")
+                .any(|entry| entry == "drift.status" || entry["id"] == "drift.status")
         });
     let mut steps = Vec::new();
     if options.place && placed {
@@ -470,7 +470,10 @@ fn migrate_widget(
         ),
     )?;
     if options.mode == WidgetMode::DryRun {
-        return dry_run(out, &steps, "migrated");
+        let mut preview = refresh_steps(&new, placed, false);
+        preview.extend(steps);
+        preview.push(cmd(&["omarchy-shell", "shell", "rescanPlugins"]));
+        return dry_run(out, &preview, "migrated");
     }
     if options.mode == WidgetMode::Confirm && !ask() {
         return Ok(WidgetOutcome::Declined);

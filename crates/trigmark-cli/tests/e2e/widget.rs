@@ -298,7 +298,12 @@ fn syncing_a_legacy_widget_previews_the_replacement_and_preserves_its_bar_positi
         "home/.config/omarchy/shell.json",
         r#"{"bar":{"layout":{"left":[{"id":"clock"},{"id":"drift.status"}]}}}"#,
     );
-    run(&system, "sync", &["--dry-run"], 0);
+    let preview = run(&system, "sync", &["--dry-run"], 0);
+    assert!(preview.contains("plugin enable io.github.moonbase2090.trigmark"));
+    system.put(
+        "home/.config/omarchy/shell.json",
+        r#"{"bar":{"layout":{"left":["clock","drift.status"]}}}"#,
+    );
     assert!(!installed(&system).exists());
     let mut session = launch(&system, "sync", &[]);
     session.wait_for_text("Continue?");
