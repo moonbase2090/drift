@@ -1,0 +1,3 @@
+#!/bin/sh
+echo 'drift has been renamed to trigmark. Use trigmark for future commands.' >&2
+exec trigmark "$@"

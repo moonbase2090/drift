@@ -15,7 +15,15 @@ pkgbase = omarchy-trigmark
 	depends = qt6-declarative
 	depends = quickshell
 	provides = trigmark
+	provides = omarchy-drift
+	provides = drift
 	conflicts = trigmark
+	conflicts = omarchy-drift
+	conflicts = drift
+	conflicts = drift-bin
+	conflicts = drift-diff-bin
+	conflicts = drift-git
+	replaces = omarchy-drift
 	options = !debug
 	options = !lto
 

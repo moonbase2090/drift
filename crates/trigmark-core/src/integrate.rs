@@ -37,7 +37,23 @@ pub fn add_menu_row(current: Option<&str>) -> Result<Option<String>, Error> {
     };
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let scan = scan(text)?;
-    if scan.keys.iter().any(|key| key == MENU_ID) {
+    let has_current = scan.keys.iter().any(|(key, _)| key == MENU_ID);
+    if let Some((_, at)) = scan.keys.iter().find(|(key, _)| key == "update.drift") {
+        if has_current {
+            return Err(fail("The menu contains both update.drift and update.trigmark. Reconcile those rows before migrating."));
+        }
+        let old = row()
+            .replace("update.trigmark", "update.drift")
+            .replace("Trigmark", "Drift")
+            .replace("TUI.float trigmark", "TUI.float drift");
+        if !text[*at..].starts_with(&old) {
+            return Err(fail("The update.drift menu row has local edits. Rename it to update.trigmark and update its action before migrating."));
+        }
+        let mut updated = text.to_owned();
+        updated.replace_range(*at..*at + old.len(), &row());
+        return Ok(Some(updated));
+    }
+    if has_current {
         return Ok(None);
     }
     let mut out = String::with_capacity(text.len() + 256);
@@ -101,7 +117,7 @@ enum Last {
 }
 
 struct Scan {
-    keys: Vec<String>,
+    keys: Vec<(String, usize)>,
     close: usize,
     last: Last,
 }
@@ -116,7 +132,7 @@ struct Scanner<'a> {
     depth: usize,
     started: bool,
     expect_key: bool,
-    keys: Vec<String>,
+    keys: Vec<(String, usize)>,
     last: Last,
     close: Option<usize>,
 }
@@ -260,7 +276,8 @@ impl Scanner<'_> {
             }
         }
         if self.depth == 1 && self.expect_key {
-            self.keys.push(decode_key(&self.text[start..self.index])?);
+            self.keys
+                .push((decode_key(&self.text[start..self.index])?, start - 1));
             self.expect_key = false;
         }
         self.last = Last::Value(self.index);

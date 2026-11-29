@@ -149,3 +149,12 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | `notify.send` | `trigmark notify` sends one notice when files drifted | `notify::notify_delivers_singular_and_plural_counts_with_the_click_command`, `notify::a_failed_notifier_is_reported_and_exits_two` |
 | `notify.skip` | `trigmark notify` sends nothing when nothing drifted, when an update runs or when notices are off | `notify::notify_skips_zero_drift_and_real_update_locks_but_allows_unlocked_leftovers`, `notify::notify_on_and_off_persist_across_processes_and_control_delivery` |
 | `notify.switch` | `trigmark notify on` and `off` keep the choice | `notify::notify_on_and_off_persist_across_processes_and_control_delivery` |
+
+## Migration
+
+| Id | Interaction | Tests |
+|---|---|---|
+| `migrate.directories` | Preview the directory moves with `migrate --dry-run`, then confirm or decline them with `migrate`. A conflict stops all moves. Old transactions remain available to `undo`. | `integrate::migrate_previews_and_confirms_the_directory_moves_and_undo_reads_both_legacy_manifests`, `integrate::migrate_refuses_conflicting_directories_before_moving_state` |
+| `migrate.integration` | First launch moves legacy state. Confirming the integration diff replaces the old menu row and hook in one transaction. | `integrate::first_run_migrates_state_and_integrate_replaces_the_legacy_entries_in_one_undoable_plan` |
+| `migrate.widget` | Preview and confirm the replacement of `drift.status` with the Trigmark chip. Sync keeps a copy of the installed files and moves the replacement into the old bar position. | `widget::syncing_a_legacy_widget_previews_the_replacement_and_preserves_its_bar_position_and_files` |
+| `migrate.notifications` | Migration offers to switch an enabled Drift notification unit to Trigmark. | `integrate::migrate_offers_to_switch_the_enabled_notification_unit` |

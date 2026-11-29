@@ -12,6 +12,7 @@ use trigmark_core::{Action, Plan, PlannedFile};
 
 mod hypr;
 mod integrate;
+mod migrate;
 mod resolve;
 mod undo;
 
@@ -32,6 +33,7 @@ pub use hypr::{
 };
 
 pub use integrate::{integrate, IntegrateMode, IntegrateOutcome};
+pub use migrate::migrate_dirs;
 
 pub use undo::{
     history, inspect_undo, undo, Divergence, History, UndoItem, UndoOutcome, UndoRequest,
@@ -130,12 +132,13 @@ pub struct Request<'a> {
 }
 
 pub fn apply(roots: &Roots, request: &Request<'_>) -> Result<ApplyReport, ApplyError> {
-    apply_locked(roots, request, &mut |_| {})
+    apply_locked(roots, request, None, &mut |_| {})
 }
 
 fn apply_locked(
     roots: &Roots,
     request: &Request<'_>,
+    remove: Option<&str>,
     committed: &mut dyn FnMut(&ApplyReport),
 ) -> Result<ApplyReport, ApplyError> {
     let _update_lock =
@@ -169,7 +172,14 @@ fn apply_locked(
     let mut applied = Vec::new();
     for (index, planned) in request.plan.files().iter().enumerate() {
         let payload = payload_for(request, planned.path().as_str())?;
-        match write_file(roots, request, index, planned, payload) {
+        match write_file(
+            roots,
+            request,
+            index,
+            planned,
+            payload,
+            remove == Some(planned.path().as_str()),
+        ) {
             Ok(()) => applied.push(planned.path().as_str().to_string()),
             Err(error) => return Err(abort_written(roots, request.plan, &applied, index, error)),
         }
@@ -334,6 +344,7 @@ fn write_file(
     index: usize,
     planned: &PlannedFile,
     payload: &Payload<'_>,
+    remove: bool,
 ) -> Result<(), FileFailure> {
     let dest = roots.live.join(planned.path().as_str());
     confirm_hash(&dest, planned, payload.allow_symlink).map_err(|message| FileFailure {
@@ -348,6 +359,11 @@ fn write_file(
     }
     if node_exists(&dest) {
         backup_original(roots, request.plan.id(), planned, &dest)?;
+    }
+    if remove {
+        fs::remove_file(&dest).map_err(|err| file_failure(bare_io(&dest, err)))?;
+        undo::sync_parent(&dest);
+        return Ok(());
     }
     install(&Install {
         live: &roots.live,

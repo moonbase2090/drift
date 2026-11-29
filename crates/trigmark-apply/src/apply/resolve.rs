@@ -120,6 +120,7 @@ pub fn execute(
             files: &payloads,
             fail_at: None,
         },
+        None,
         &mut |_| {
             let previous: Previous = prepared
                 .bases

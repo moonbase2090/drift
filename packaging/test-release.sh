@@ -70,4 +70,5 @@ if gpg --batch --verify "${pkg[0]}.sig" "$work/corrupt.pkg" >/dev/null 2>&1; the
   echo 'A corrupted package passed signature verification.' >&2
   exit 1
 fi
+"$root/packaging/test-upgrade.sh" "$dest" "$root/keys/trigmark-pacman-signing.pub.asc"
 printf 'Signed release proof passed. Public artifacts: %s\n' "$dest"

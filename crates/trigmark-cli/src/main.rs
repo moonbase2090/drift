@@ -1,6 +1,7 @@
 mod diff;
 mod environment;
 mod history;
+mod migrate;
 mod notify;
 mod resolve;
 mod scan;
@@ -16,6 +17,7 @@ use trigmark_apply::IntegrateMode;
 
 const USAGE: &str = "\
 Usage: trigmark [--snapshot [--width N] [--height N]] [--version] [--help]
+       trigmark migrate [--dry-run]
        trigmark integrate [--yes | --dry-run]
        trigmark diff <path> [--json]
        trigmark resolve <path>... --keep | --upstream | --merge [--yes | --dry-run]
@@ -61,6 +63,7 @@ enum Action {
     Text(String),
     Snapshot { width: u16, height: u16 },
     Launch,
+    Migrate(bool),
     Integrate(IntegrateMode),
     Scan(scan::View),
     Diff(diff::DiffArgs),
@@ -79,6 +82,11 @@ fn prefixed<T>(result: Result<T, String>) -> Result<T, String> {
 fn subcommand(args: &[String]) -> Option<Result<Action, String>> {
     let rest = args.get(1..).unwrap_or_default();
     match args.first().map(String::as_str)? {
+        "migrate" => Some(match rest {
+            [] => Ok(Action::Migrate(false)),
+            [arg] if arg == "--dry-run" => Ok(Action::Migrate(true)),
+            _ => Err("usage: trigmark migrate [--dry-run]".into()),
+        }),
         "diff" => Some(prefixed(diff::parse(rest)).map(Action::Diff)),
         "resolve" => Some(prefixed(resolve::parse(rest)).map(Action::Resolve)),
         "history" => Some(prefixed(history::parse_history(rest)).map(Action::History)),
@@ -251,7 +259,13 @@ fn open_review() -> std::io::Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    execute(run(&args))
+    let action = run(&args);
+    if let Ok(action) = &action {
+        if let Err(message) = migrate::first_run(action) {
+            return finish(Err(message));
+        }
+    }
+    execute(action)
 }
 
 fn resolve_now(args: &resolve::ResolveArgs) -> Result<u8, String> {
@@ -368,6 +382,7 @@ fn execute(action: Result<Action, String>) -> ExitCode {
             action
             @ (Action::Scan(_) | Action::PreSnapshot | Action::Notify(_) | Action::Widget(_)),
         ) => finish_misc(action),
+        Ok(Action::Migrate(dry_run)) => finish(migrate::run(dry_run)),
         Ok(Action::Integrate(mode)) => finish(integrate_now(mode).map(|()| 0)),
         Ok(Action::Resolve(args)) => finish(resolve_now(&args)),
         Ok(Action::History(args)) => finish(history_now(&args)),
