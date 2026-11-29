@@ -1051,7 +1051,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "trigmark-apply"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "libc",
@@ -1064,7 +1064,7 @@ dependencies = [
 
 [[package]]
 name = "trigmark-cli"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "base64",
  "flate2",
@@ -1084,7 +1084,7 @@ dependencies = [
 
 [[package]]
 name = "trigmark-core"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1098,7 +1098,7 @@ dependencies = [
 
 [[package]]
 name = "trigmark-fixtures"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "rustix",
  "serde",
@@ -1109,7 +1109,7 @@ dependencies = [
 
 [[package]]
 name = "trigmark-source"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "serde_json",
@@ -1122,7 +1122,7 @@ dependencies = [
 
 [[package]]
 name = "trigmark-tui"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "libc",
  "lunatui",
@@ -1280,7 +1280,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "toml 0.9.12+spec-1.1.0",
 ]

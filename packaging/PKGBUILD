@@ -1,6 +1,6 @@
 # Maintainer: Moonbase 2090 <322824348+mb2090@users.noreply.github.com>
 pkgname=omarchy-trigmark
-pkgver=0.1.4
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Review local Omarchy configuration against the shipped templates'
 arch=('x86_64')
