@@ -212,8 +212,9 @@ impl Screen {
         self.theme_watch = Some(crate::theme::ThemeWatch::start(wake)?);
         self.kick_scan();
         let (columns, rows) = terminal_size();
-        let pixels = lunatui_runtime::ModePolicy::Auto.with_env_override()
-            != lunatui_runtime::ModePolicy::Cell
+        let pixels = crate::wake::terminal().is_some()
+            && lunatui_runtime::ModePolicy::Auto.with_env_override()
+                != lunatui_runtime::ModePolicy::Cell
             && crate::wake::pause();
         self.resume_input = pixels;
         self.splash = splash.then(crate::splash::Splash::default);
@@ -853,9 +854,11 @@ impl App for Screen {
             }
             return;
         }
-        if mode == lunatui_runtime::RenderMode::Graphite
-            && (self.overlay.is_some() || self.modal.is_some())
-        {
+        if mode != lunatui_runtime::RenderMode::Graphite {
+            self.render_overlays(grid, area, clusters, &colors);
+            return;
+        }
+        if self.overlay.is_some() || self.modal.is_some() {
             let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
                 .image_sink(images)
                 .render_mode(mode);
@@ -867,10 +870,29 @@ impl App for Screen {
             };
             if painted {
                 crate::card::dim_text(grid, area);
-                return;
+            } else {
+                self.render_overlays(grid, area, clusters, &colors);
             }
+            return;
         }
-        self.render_overlays(grid, area, clusters, &colors);
+        if self.history.is_some() {
+            return;
+        }
+        let source = grid.clone();
+        let glyphs = clusters.clone();
+        let cells = crate::graphite::Cells {
+            grid: &source,
+            clusters: &glyphs,
+        };
+        crate::graphite::backdrop(grid, area, &colors.chrome);
+        let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
+            .image_sink(images)
+            .render_mode(mode);
+        if let Some(diff) = &self.diff {
+            diff.render_graphite(area, &mut cx, &cells);
+        } else if let Some(tree) = &self.review {
+            tree.render_graphite(area, &mut cx, &cells);
+        }
     }
 
     fn token_palette(&self) -> Option<&[lunatui_core::Color]> {

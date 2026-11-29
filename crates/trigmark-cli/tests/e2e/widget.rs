@@ -108,6 +108,38 @@ fn widget_install_copies_records_enables_and_places_the_plugin() {
 }
 
 #[test]
+fn synced_chip_opens_on_left_click_styles_rotates_recolors_and_hides() {
+    let system = fixture();
+    run(&system, "install", &["--yes"], 0);
+    let qml = include_str!("../../../../plugin/BarWidget.qml");
+    let model = include_str!("../../../../plugin/TrigmarkStatus.js");
+    system.put("plugin-source/BarWidget.qml", qml);
+    system.put("plugin-source/TrigmarkStatus.js", model);
+    run(&system, "sync", &["--yes"], 0);
+    let suite = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugin-tests/qml");
+    let test = "home/.config/omarchy/plugins/tst_chip.qml";
+    system.put(
+        test,
+        include_bytes!("../../../../plugin-tests/qml/tst_chip.qml"),
+    );
+    let result = std::process::Command::new("/usr/lib/qt6/bin/qmltestrunner")
+        .arg("-input")
+        .arg(system.root().join(test))
+        .arg("-import")
+        .arg(suite.join("imports"))
+        .env("QT_QPA_PLATFORM", "offscreen")
+        .env("QT_QUICK_BACKEND", "software")
+        .output()
+        .expect("install the Qt 6 Quick Test runner and QML modules (see docs/testing.md)");
+    assert!(
+        result.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
 fn relative_xdg_homes_install_the_widget_and_record_under_home() {
     let system = fixture();
     let mut env = system.env();

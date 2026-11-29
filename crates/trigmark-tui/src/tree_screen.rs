@@ -1,3 +1,4 @@
+mod pixels;
 use std::time::{Duration, Instant};
 
 use lunatui_core::symbols::line;

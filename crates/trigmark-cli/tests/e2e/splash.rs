@@ -1,6 +1,6 @@
 use std::process::Command;
 
-use crate::harness::Session;
+use crate::harness::{Launch, Session};
 use crate::system::System;
 
 fn env(system: &System) -> Vec<(String, String)> {
@@ -28,6 +28,20 @@ fn the_splash_draws_the_wordmark_tree_and_scanline_then_opens_the_review() {
     session.wait_for("scanline", |s| s.contains("▓") && s.contains("Tree"));
     session.wait_for_text("Preview");
     review(&session);
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
+}
+
+#[test]
+fn graphite_finishes_the_splash_reveal_before_painting_the_review() {
+    let system = System::world();
+    let mut vars = env(&system);
+    vars.push(("LUNATUI_MODE".into(), "graphite".into()));
+    let mut session = system.launch_with_env(&[], (120, 36), vars);
+    session.wait_for_raster((940, 140));
+    session.wait_for_text("Preview");
+    assert!(!session.has_raster((720, 20)));
+    session.wait_for_raster((720, 20));
     session.press("q");
     assert_eq!(session.wait_exit(), 0);
 }
@@ -99,4 +113,22 @@ fn pipes_help_version_and_subcommands_skip_the_splash() {
             assert!(!session.frames_since(0).iter().any(|s| s.contains("█")));
         }
     }
+}
+
+#[test]
+fn piped_stdin_with_terminal_stdout_opens_directly_to_review() {
+    let system = System::world();
+    let mut session = Session::start_with_piped_stdin(Launch {
+        program: env!("CARGO_BIN_EXE_trigmark"),
+        args: Vec::new(),
+        env: env(&system),
+        size: (120, 36),
+    });
+    review(&session);
+    assert!(!session
+        .frames_since(0)
+        .iter()
+        .any(|frame| frame.contains("█") || frame.contains("Preview")));
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
 }

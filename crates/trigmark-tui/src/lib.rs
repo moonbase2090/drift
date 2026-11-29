@@ -6,6 +6,7 @@ mod contrast;
 mod diff;
 mod diff_palette;
 mod differ;
+mod graphite;
 mod historian;
 mod history_screen;
 mod outcome;

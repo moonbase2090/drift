@@ -28,6 +28,12 @@ function compatible(widget, binary) {
   return widget.major === binary.major && widget.minor === binary.minor
 }
 
+function warningColor(palette) {
+  var yellow = /^\s*yellow\s*=\s*["'](#[0-9a-fA-F]{6})["']/m.exec(palette)
+  var ansi = /^\s*color3\s*=\s*["'](#[0-9a-fA-F]{6})["']/m.exec(palette)
+  return yellow ? yellow[1] : ansi ? ansi[1] : ""
+}
+
 function hidden() {
   return { visible: false, text: "", tooltip: "", clickable: false }
 }
@@ -79,5 +85,5 @@ function fromStatus(rawOutput) {
   var tooltip = parsed && typeof parsed.tooltip === "string" ? parsed.tooltip : ""
   if (text === "")
     return hidden()
-  return { visible: true, text: text, tooltip: tooltip, clickable: true }
+  return { visible: true, text: text + " drifted", tooltip: tooltip, clickable: true }
 }

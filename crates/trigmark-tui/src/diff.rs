@@ -1,3 +1,4 @@
+mod pixels;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -144,6 +145,13 @@ fn render_hints(area: Rect, cx: &mut RenderCx<'_>) {
         cx.put_str(rect.x + keys, rect.y, &label[split..], title);
     }
 }
+
+const CHOICE_CHIPS: [(&str, &str); 4] = [
+    (MINE, " [o] mine"),
+    (THEIRS, " [t] theirs"),
+    (BOTH, " [b] both"),
+    (EDIT, " [e] edit"),
+];
 
 struct Chip {
     command: &'static str,
@@ -639,16 +647,10 @@ impl DiffScreen {
             line.push_str("  ");
             line.push_str(notice);
         }
-        let chips = [
-            (MINE, " [o] mine"),
-            (THEIRS, " [t] theirs"),
-            (BOTH, " [b] both"),
-            (EDIT, " [e] edit"),
-        ];
-        let extra: usize = chips.iter().map(|(_, label)| label.len()).sum();
-        if line.len() + extra <= usize::from(area.width) {
-            for (command, label) in chips {
-                let start = line.len();
+        let extra: usize = CHOICE_CHIPS.iter().map(|(_, label)| label.len()).sum();
+        if width(&line) + extra <= usize::from(area.width) {
+            for (command, label) in CHOICE_CHIPS {
+                let start = width(&line);
                 line.push_str(label);
                 let bracket = label.find('[').unwrap_or(0);
                 self.chips.push(Chip {

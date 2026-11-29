@@ -23,6 +23,7 @@ libc.workspace = true
 unicode-width = "0.2.3"
 
 [dev-dependencies]
+lunatui-image = { git = "https://github.com/moonbase2090/lunatui", tag = "v0.1.48", version = "=0.1.48" }
 serde_json = "1"
 lunatui-test.workspace = true
 trigmark-fixtures.workspace = true
