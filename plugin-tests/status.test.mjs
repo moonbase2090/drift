@@ -63,7 +63,7 @@ test("a drifted count is shown and clickable", () => {
   assert.equal(model.checkBinary(probe(model.VERSION_COMMAND, dir)).ok, true);
   const view = model.fromStatus(probe(model.STATUS_COMMAND, dir));
   assert.equal(view.visible, true);
-  assert.equal(view.text, "3");
+  assert.equal(view.text, "3 drifted");
   assert.equal(view.tooltip, "3 configs drifted");
   assert.equal(view.clickable, true);
 });
@@ -99,6 +99,7 @@ test("a failing status run is shown instead of hiding the widget", () => {
   assert.equal(view.visible, true);
   assert.equal(view.text, "Trigmark error");
   assert.match(view.tooltip, /exit 2/);
+  assert.equal(view.clickable, false);
   const lost = model.fromStatus("");
   assert.equal(lost.text, "Trigmark error");
 });
@@ -123,4 +124,11 @@ test("the widget never installs anything and only opens Trigmark when it works",
   assert.match(qml, /root\.clickable/);
   assert.match(qml, /Status\.checkBinary/);
   assert.match(qml, /Status\.fromStatus/);
+});
+
+
+test("the chip uses the theme yellow, then ANSI yellow, then the bar fallback", () => {
+  assert.equal(model.warningColor('color3 = "#aacc11"\nyellow = "#e0af68"'), "#e0af68");
+  assert.equal(model.warningColor("color3 = '#998822'"), "#998822");
+  assert.equal(model.warningColor('bright_yellow = "#ffffff"\nyellow = "bad"'), "");
 });
