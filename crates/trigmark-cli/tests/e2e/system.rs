@@ -245,6 +245,7 @@ impl System {
             ),
             ("TRIGMARK_ROOT".into(), text(self.root().to_path_buf())),
             ("TERM".into(), "xterm-256color".into()),
+            ("TRIGMARK_REDUCED_MOTION".into(), "1".into()),
             ("EDITOR".into(), text(self.root().join("bin/editor"))),
         ]
     }

@@ -227,7 +227,7 @@ fn open_review() -> std::io::Result<()> {
         return trigmark_tui::launch();
     }
     let paths = scan::paths_from_env();
-    let registry = scan::load_registry(&paths)
+    let (registry, splash) = scan::review_settings(&paths)
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
     let watched = watch::dirs(
         &registry,
@@ -239,12 +239,15 @@ fn open_review() -> std::io::Result<()> {
     let worker = trigmark_tui::spawn_scan(move || scan::scan_report(&paths, &registry));
     let watcher = watch::arm(&watched, worker.changes());
     let historian = live_historian();
-    let result = trigmark_tui::launch_worker_with(
-        worker,
-        Box::new(resolver),
-        Box::new(historian),
-        Box::new(differ),
-    );
+    let splash = splash
+        && std::io::stdin().is_terminal()
+        && std::env::var_os("NO_COLOR").is_none()
+        && std::env::var_os("TRIGMARK_REDUCED_MOTION").is_none();
+    let result = trigmark_tui::Screen::with_worker(worker)
+        .with_resolver(Box::new(resolver))
+        .with_historian(Box::new(historian))
+        .with_differ(Box::new(differ))
+        .launch(splash);
     drop(watcher);
     result
 }

@@ -34,6 +34,8 @@ Without a base, Trigmark compares your file with the template in two panes and c
 
 ## The review screen
 
+A bare interactive launch plays about three seconds of motion and holds the final frame for one second. Any key opens the review immediately. To disable the animation, add `splash = false` above any `[[root]]` entries in `$XDG_CONFIG_HOME/trigmark/config.toml` (normally `~/.config/trigmark/config.toml`). Setting `TRIGMARK_REDUCED_MOTION` or `NO_COLOR` also disables it. Commands, help, version output, and pipes skip the animation. Graphite-capable terminals draw the wordmark in pixels. [Graphite wordmark capture](media/startup-graphite.png)
+
 `trigmark` with no arguments opens the review screen. It is read-only: opening Trigmark never writes configuration. The header counts every status and doubles as the filter buttons, the tree lists every tracked file (it opens only as far as the first drifted or locally overridden one), and a summary pane shows the selected file's template, base and state.
 
 | Key | Action |
