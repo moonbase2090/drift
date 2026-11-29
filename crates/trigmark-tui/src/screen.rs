@@ -212,7 +212,7 @@ impl Screen {
         self.theme_watch = Some(crate::theme::ThemeWatch::start(wake)?);
         self.kick_scan();
         let (columns, rows) = terminal_size();
-        let pixels = splash
+        let pixels = crate::wake::terminal().is_some()
             && lunatui_runtime::ModePolicy::Auto.with_env_override()
                 != lunatui_runtime::ModePolicy::Cell
             && crate::wake::pause();
@@ -844,13 +844,36 @@ impl App for Screen {
     fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
         let mode = frame.mode();
         let (grid, clusters, images) = frame.parts();
-        if let Some((colors, step)) = self.draw(grid, area, clusters) {
-            if mode == lunatui_runtime::RenderMode::Graphite {
+        let (colors, splash_frame) = self.draw(grid, area, clusters);
+        if mode != lunatui_runtime::RenderMode::Graphite {
+            return;
+        }
+        if let Some(step) = splash_frame {
+            if step < crate::splash::BORDER_START {
                 let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
                     .image_sink(images)
                     .render_mode(mode);
                 crate::splash::pixel_wordmark(&mut cx, area, &colors, step);
             }
+            return;
+        }
+        if self.overlay.is_some() || self.modal.is_some() || self.history.is_some() {
+            return;
+        }
+        let source = grid.clone();
+        let glyphs = clusters.clone();
+        let cells = crate::graphite::Cells {
+            grid: &source,
+            clusters: &glyphs,
+        };
+        crate::graphite::backdrop(grid, area, &colors.chrome);
+        let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
+            .image_sink(images)
+            .render_mode(mode);
+        if let Some(diff) = &self.diff {
+            diff.render_graphite(area, &mut cx, &cells);
+        } else if let Some(tree) = &self.review {
+            tree.render_graphite(area, &mut cx, &cells);
         }
     }
 
@@ -943,7 +966,7 @@ impl Screen {
         grid: &mut Grid,
         area: Rect,
         clusters: &mut ClusterTable,
-    ) -> Option<(crate::theme::ThemeColors, u16)> {
+    ) -> (crate::theme::ThemeColors, Option<u16>) {
         if std::mem::take(&mut self.resume_input) {
             crate::wake::resume();
         }
@@ -964,7 +987,7 @@ impl Screen {
                     self.review.as_ref(),
                     self.report.as_ref(),
                 );
-                return (frame < crate::splash::BORDER_START).then_some((colors, frame));
+                return (colors, Some(frame));
             }
             self.splash = None;
         }
@@ -975,7 +998,7 @@ impl Screen {
             }
             None => {}
         }
-        None
+        (colors, None)
     }
 }
 

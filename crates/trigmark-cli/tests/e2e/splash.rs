@@ -33,6 +33,20 @@ fn the_splash_draws_the_wordmark_tree_and_scanline_then_opens_the_review() {
 }
 
 #[test]
+fn graphite_finishes_the_splash_reveal_before_painting_the_review() {
+    let system = System::world();
+    let mut vars = env(&system);
+    vars.push(("LUNATUI_MODE".into(), "graphite".into()));
+    let mut session = system.launch_with_env(&[], (120, 36), vars);
+    session.wait_for_raster((940, 140));
+    session.wait_for_text("Preview");
+    assert!(!session.has_raster((720, 20)));
+    session.wait_for_raster((720, 20));
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
+}
+
+#[test]
 fn a_key_skips_the_splash_without_running_its_review_action() {
     let system = System::world();
     system.put(
