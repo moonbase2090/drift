@@ -201,14 +201,7 @@ fn number(value: Option<&str>, flag: &str) -> Result<u16, String> {
 }
 
 fn live_resolver(registry: &trigmark_core::Registry) -> resolve::LiveResolver {
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(
-            || std::path::PathBuf::from("/run"),
-            std::path::PathBuf::from,
-        );
-    let fresh = scan::paths_from_env();
-    let roots = resolve::roots_for(&fresh, runtime);
+    let (fresh, roots) = state_roots();
     resolve::LiveResolver::new(
         fresh,
         roots,
@@ -258,14 +251,7 @@ fn main() -> ExitCode {
 }
 
 fn resolve_now(args: &resolve::ResolveArgs) -> Result<u8, String> {
-    let paths = scan::paths_from_env();
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(
-            || std::path::PathBuf::from("/run"),
-            std::path::PathBuf::from,
-        );
-    let roots = resolve::roots_for(&paths, runtime);
+    let (paths, roots) = state_roots();
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?;
@@ -288,12 +274,7 @@ fn resolve_now(args: &resolve::ResolveArgs) -> Result<u8, String> {
 
 fn state_roots() -> (trigmark_source::ScanPaths, trigmark_apply::Roots) {
     let paths = scan::paths_from_env();
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(
-            || std::path::PathBuf::from("/run"),
-            std::path::PathBuf::from,
-        );
+    let runtime = environment::runtime_dir(std::env::var_os("XDG_RUNTIME_DIR"));
     let roots = resolve::roots_for(&paths, runtime);
     (paths, roots)
 }
