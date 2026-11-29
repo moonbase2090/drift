@@ -8,6 +8,7 @@ mod map;
 mod notify;
 mod overlay;
 mod plan;
+mod splash;
 mod system;
 mod theme;
 mod tree;

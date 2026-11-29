@@ -12,6 +12,7 @@ mod overlay;
 mod plan_dialog;
 mod resolver;
 mod screen;
+mod splash;
 mod suspend;
 pub mod theme;
 mod tree_screen;

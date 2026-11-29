@@ -10,6 +10,7 @@ use crate::wake::Wake;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ThemeColors {
     pub chrome: Theme,
+    pub(crate) wordmark_end: Color,
     pub(crate) diff: DiffPalette,
 }
 
@@ -17,6 +18,7 @@ impl Default for ThemeColors {
     fn default() -> Self {
         Self {
             chrome: Theme::builtin(Variant::Dark),
+            wordmark_end: Color::Rgb(187, 154, 247),
             diff: DiffPalette::fallback(),
         }
     }
@@ -48,6 +50,7 @@ impl ThemeColors {
             (Token::TextPrimary, "foreground"),
             (Token::Accent, "accent"),
             (Token::FocusRing, "accent"),
+            (Token::MotionHead, "bright_cyan"),
             (Token::Warn, "yellow"),
             (Token::Ok, "green"),
             (Token::Fail, "red"),
@@ -68,7 +71,12 @@ impl ThemeColors {
             }
             chrome.set_token(token, Color::Rgb(rgb[0], rgb[1], rgb[2]));
         }
+        let wordmark_end = color(&table, "bright_magenta")
+            .or_else(|| color(&table, "magenta"))
+            .map(|[r, g, b]| Color::Rgb(r, g, b))
+            .unwrap_or(chrome.resolve(Token::Accent));
         Self {
+            wordmark_end,
             chrome,
             diff: DiffPalette::from_table(&table),
         }
@@ -161,5 +169,21 @@ mod tests {
             assert_eq!(colors.chrome.resolve(token), expected, "{token:?}");
         }
         assert_eq!(ThemeColors::from_source("mode = ["), ThemeColors::default());
+    }
+    #[test]
+    fn palette_uses_the_current_surfaces_and_wordmark_colors() {
+        let source =
+            "mode = 'light'\nbackground = '#ffffff'\naccent = '#332211'\nmagenta = '#80448c'";
+        let colors = ThemeColors::from_source(source);
+        assert_eq!(colors.chrome.variant(), Variant::Light);
+        assert_eq!(
+            colors.chrome.resolve(Token::Surface0),
+            Color::Rgb(255, 255, 255)
+        );
+        assert_eq!(colors.chrome.resolve(Token::Accent), Color::Rgb(51, 34, 17));
+        assert_eq!(colors.wordmark_end, Color::Rgb(128, 68, 140));
+        let bright = ThemeColors::from_source(&format!("{source}\nbright_magenta = '#b554ff'"));
+        assert_eq!(bright.wordmark_end, Color::Rgb(181, 84, 255));
+        assert_eq!(ThemeColors::from_source("["), ThemeColors::default());
     }
 }

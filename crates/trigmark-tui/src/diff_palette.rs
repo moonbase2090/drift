@@ -177,7 +177,11 @@ pub(crate) fn legible(hue: [u8; 3], ground: [u8; 3], wanted: u32) -> [u8; 3] {
 }
 
 pub(crate) fn color(table: &toml::Table, key: &str) -> Option<[u8; 3]> {
-    let value = table.get(key)?.as_str()?;
+    parse_hex(table.get(key)?.as_str()?)
+}
+
+pub(crate) fn parse_hex(value: &str) -> Option<[u8; 3]> {
+    let value = value.trim().trim_matches(['"', '\'']);
     let digits = value.strip_prefix('#')?;
     if digits.len() != 6 || !digits.is_ascii() {
         return None;

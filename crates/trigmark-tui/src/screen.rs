@@ -45,6 +45,8 @@ struct Modal {
 }
 
 pub struct Screen {
+    splash: Option<crate::splash::Splash>,
+    resume_input: bool,
     resolver: Option<Box<dyn Resolver>>,
     historian: Option<Box<dyn Historian>>,
     differ: Option<Box<dyn Differ>>,
@@ -76,6 +78,8 @@ impl Screen {
 
     fn with_initial_theme(initial_theme: crate::theme::ThemeColors) -> Self {
         Self {
+            splash: None,
+            resume_input: false,
             resolver: None,
             historian: None,
             differ: None,
@@ -193,16 +197,33 @@ pub fn launch_failed(message: &str) -> std::io::Result<()> {
     launch_screen(Screen::failed(message))
 }
 
-fn launch_screen(mut screen: Screen) -> std::io::Result<()> {
-    let wake = screen
-        .worker
-        .as_ref()
-        .map(WorkerHandle::wake)
-        .unwrap_or_else(crate::wake::Wake::new);
-    crate::wake::arm(&wake)?;
-    screen.theme_watch = Some(crate::theme::ThemeWatch::start(wake)?);
-    let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
+fn launch_screen(screen: Screen) -> std::io::Result<()> {
+    screen.launch(false)
+}
+
+impl Screen {
+    pub fn launch(mut self, splash: bool) -> std::io::Result<()> {
+        let wake = self
+            .worker
+            .as_ref()
+            .map(WorkerHandle::wake)
+            .unwrap_or_else(crate::wake::Wake::new);
+        crate::wake::arm(&wake)?;
+        self.theme_watch = Some(crate::theme::ThemeWatch::start(wake)?);
+        self.kick_scan();
+        let (columns, rows) = terminal_size();
+        let pixels = splash
+            && lunatui_runtime::ModePolicy::Auto.with_env_override()
+                != lunatui_runtime::ModePolicy::Cell
+            && crate::wake::pause();
+        self.resume_input = pixels;
+        self.splash = splash.then(crate::splash::Splash::default);
+        let result = run(self, RunOptions::new(columns, rows).pixels(pixels));
+        if pixels {
+            crate::wake::resume();
+        }
+        result
+    }
 }
 
 pub fn launch_worker(worker: WorkerHandle) -> std::io::Result<()> {
@@ -820,16 +841,38 @@ impl Screen {
 }
 
 impl App for Screen {
+    fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
+        let mode = frame.mode();
+        let (grid, clusters, images) = frame.parts();
+        if let Some((colors, step)) = self.draw(grid, area, clusters) {
+            if mode == lunatui_runtime::RenderMode::Graphite {
+                let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
+                    .image_sink(images)
+                    .render_mode(mode);
+                crate::splash::pixel_wordmark(&mut cx, area, &colors, step);
+            }
+        }
+    }
+
     fn token_palette(&self) -> Option<&[lunatui_core::Color]> {
         self.diff.as_ref().and_then(App::token_palette)
     }
 
     fn needs_animation_frames(&self) -> bool {
-        matches!(self.phase, Phase::Scanning)
+        self.splash.is_some() || matches!(self.phase, Phase::Scanning)
     }
 
     fn update(&mut self, event: &Event) -> ControlFlow {
         self.apply_notes();
+        if self.splash.is_some() && matches!(event, Event::Key(_)) {
+            let active = self.splash.take().is_some_and(|s| !s.finished());
+            if active {
+                return ControlFlow::Continue;
+            }
+        }
+        if self.splash.is_some() {
+            return ControlFlow::Continue;
+        }
         if self.overlay.is_some() {
             return self.update_overlay(event);
         }
@@ -890,6 +933,20 @@ impl App for Screen {
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        self.draw(grid, area, clusters);
+    }
+}
+
+impl Screen {
+    fn draw(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+    ) -> Option<(crate::theme::ThemeColors, u16)> {
+        if std::mem::take(&mut self.resume_input) {
+            crate::wake::resume();
+        }
         let colors = self
             .theme_watch
             .as_mut()
@@ -897,6 +954,20 @@ impl App for Screen {
             .unwrap_or(&self.initial_theme)
             .clone();
         self.render_base(grid, area, clusters, &colors);
+        if let Some(splash) = self.splash.as_mut() {
+            if let Some(frame) = splash.frame() {
+                crate::splash::paint(
+                    grid,
+                    clusters,
+                    &colors,
+                    frame,
+                    self.review.as_ref(),
+                    self.report.as_ref(),
+                );
+                return (frame < crate::splash::BORDER_START).then_some((colors, frame));
+            }
+            self.splash = None;
+        }
         match self.overlay.as_mut() {
             Some(Overlay::Help(help)) => help.render_themed(grid, area, clusters, &colors.chrome),
             Some(Overlay::Palette(palette)) => {
@@ -904,6 +975,7 @@ impl App for Screen {
             }
             None => {}
         }
+        None
     }
 }
 

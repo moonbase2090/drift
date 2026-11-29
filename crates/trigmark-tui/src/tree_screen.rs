@@ -1062,7 +1062,7 @@ fn status_index(status: Status) -> usize {
         .unwrap_or(0)
 }
 
-fn status_style(cx: &RenderCx<'_>, base: Style, status: Status) -> Style {
+pub(crate) fn status_style(cx: &RenderCx<'_>, base: Style, status: Status) -> Style {
     match status {
         Status::Unchanged => base.fg(cx.token(Token::Ok)),
         Status::UpstreamChanged => base.fg(cx.token(Token::Warn)),
