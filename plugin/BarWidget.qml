@@ -95,6 +95,7 @@ BarWidget {
 
   Rectangle {
     id: chip
+    objectName: "chip"
     anchors.centerIn: parent
     width: content.implicitWidth + 20
     height: Math.min(root.barSize, Math.max(20, label.implicitHeight + 4))
@@ -113,6 +114,7 @@ BarWidget {
 
       Rectangle {
         anchors.verticalCenter: parent.verticalCenter
+        objectName: "statusDot"
         width: 6
         height: width
         radius: width / 2
@@ -121,6 +123,7 @@ BarWidget {
 
       Text {
         id: label
+        objectName: "countLabel"
         text: root.countText
         textFormat: Text.PlainText
         font.family: "Inter"

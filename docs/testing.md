@@ -9,6 +9,7 @@ The tests in `crates/trigmark-cli/tests/e2e/` drive the real `trigmark` binary t
 - a C toolchain and `pkg-config` (`build-essential pkg-config`)
 - `libalpm-dev`. The notify tests load `libalpm` at run time to hold a real package-manager lock, and `a_libalpm_transaction_suppresses_until_the_lock_is_removed` fails with "libalpm is not available" without it.
 - `nodejs`. `the_bar_widget_model_passes_its_node_tests` runs the widget model tests with `node --test` and fails when `node` is missing. Set `TRIGMARK_SKIP_JS_TESTS=1` to skip it on a machine without node.
+- Qt 6 Quick Test renders the installed bar chip offscreen and exercises its mouse, layout, color and visibility bindings. On Ubuntu install `qt6-declarative-dev-tools qml6-module-qttest qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-workerscript`. On Arch install `qt6-declarative`.
 
 A missing prerequisite fails those tests on purpose, so a machine that lacks one cannot report a clean run.
 
