@@ -45,8 +45,8 @@ impl DiffScreen {
         match self.effective() {
             Layout::Four => {
                 let layout = self.tree.layout(content);
-                for pane in &layout.panes {
-                    self.pixel_pane(pane.rect, cx, cells);
+                for (pane, name) in layout.panes.iter().zip(PANES) {
+                    self.pixel_pane(name, pane.rect, cx, cells);
                 }
                 for d in layout.dividers {
                     graphite::divider(cx, d.rect);
@@ -55,23 +55,25 @@ impl DiffScreen {
             Layout::Two => {
                 let (top, result) = split_strip(content);
                 let (ours, theirs) = split_pair(top);
-                self.pixel_pane(ours, cx, cells);
-                self.pixel_pane(theirs, cx, cells);
+                self.pixel_pane("ours", ours, cx, cells);
+                self.pixel_pane("theirs", theirs, cx, cells);
                 if top.width > 2 {
                     graphite::divider(cx, Rect::new(ours.x + ours.width, top.y, 1, top.height));
                 }
                 if !self.two_way {
-                    self.pixel_pane(result, cx, cells);
+                    self.pixel_pane("result", result, cx, cells);
                 }
             }
             Layout::Stacked if self.two_way => {
                 let height = (content.height / 2).max(1).min(content.height);
                 self.pixel_pane(
+                    "ours",
                     Rect::new(content.x, content.y, content.width, height),
                     cx,
                     cells,
                 );
                 self.pixel_pane(
+                    "theirs",
                     Rect::new(
                         content.x,
                         content.y + height,
@@ -82,7 +84,7 @@ impl DiffScreen {
                     cells,
                 );
             }
-            Layout::Stacked => self.pixel_pane(content, cx, cells),
+            Layout::Stacked => self.pixel_pane("stacked", content, cx, cells),
         }
         graphite::row(cx, footer, bar, |r| {
             for (rect, i) in hint_cells(footer) {
@@ -90,15 +92,15 @@ impl DiffScreen {
             }
         });
     }
-    fn pixel_pane(&self, area: Rect, cx: &mut RenderCx<'_>, cells: &Cells<'_>) {
+    fn pixel_pane(&self, name: &str, area: Rect, cx: &mut RenderCx<'_>, cells: &Cells<'_>) {
         if area.width == 0 || area.height == 0 {
             return;
         }
         let heading = Rect::new(area.x, area.y, area.width, 1);
         let label = cells.text(heading);
-        let tint = if label.starts_with("result") {
+        let tint = if name == "result" {
             Token::Ok
-        } else if label == "theirs" {
+        } else if name == "theirs" {
             Token::FocusRing
         } else {
             Token::Accent
@@ -106,7 +108,11 @@ impl DiffScreen {
         let tint = cx.token(tint);
         let bar = cx.token(Token::Surface1);
         graphite::row(cx, heading, bar, |r| {
-            r.pill(3, usize::MAX, &label, tint, bar, Some(tint));
+            if name == self.focused() {
+                r.pill(3, usize::MAX, &label, bar, tint, None);
+            } else {
+                r.pill(3, usize::MAX, &label, tint, bar, Some(tint));
+            }
         });
         for y in area.y + 1..area.y + area.height {
             code_row(cx, Rect::new(area.x, y, area.width, 1), cells);
