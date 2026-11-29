@@ -9,15 +9,14 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPES = [
-    ("theme-mode", "crates/trigmark-tui/src/diff_palette.rs",
-     ".map(|source| variant_from_colors(&source))", ".map(|_| Variant::Dark)",
+    ("theme-mode", "crates/trigmark-tui/src/theme.rs",
+     '== Some("light")', '== Some("disabled")',
      "theme::dark_and_light_theme_switches_repaint_legible_statuses_without_resetting_selection"),
     ("theme-hues", "crates/trigmark-tui/src/screen.rs",
-     "screen.with_palette(crate::diff_palette::DiffPalette::active())",
-     "screen.with_palette(crate::diff_palette::DiffPalette::fallback())",
+     "diff.set_palette(colors.diff);", "diff.set_palette(crate::diff_palette::DiffPalette::fallback());",
      "theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes"),
     ("theme-cache", "crates/trigmark-tui/src/diff.rs",
-     "                && painted.variant == variant\n", "",
+     "                && &painted.theme == theme\n", "",
      "theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes"),
     ("widget-enable", "crates/trigmark-apply/src/widget.rs",
      '    if enable {\n        steps.push(cmd(&["omarchy", "plugin", "enable", id]));',

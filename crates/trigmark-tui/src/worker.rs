@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use trigmark_core::ScanReport;
 
-use crate::wake::{self, Wake};
+use crate::wake::Wake;
 
 pub const DEBOUNCE: Duration = Duration::from_millis(200);
 
@@ -55,8 +55,8 @@ impl WorkerHandle {
         self.notes.try_recv().ok()
     }
 
-    pub(crate) fn arm_terminal(&self) -> std::io::Result<()> {
-        wake::arm(&self.wake)
+    pub(crate) fn wake(&self) -> Wake {
+        self.wake.clone()
     }
 }
 

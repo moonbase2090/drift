@@ -1,7 +1,6 @@
-mod colors;
 mod scene;
 
-pub(crate) use colors::Colors;
+use crate::theme::ThemeColors;
 
 use std::time::{Duration, Instant};
 
@@ -67,7 +66,7 @@ fn logo_area(area: Rect) -> Rect {
     )
 }
 
-fn ink(colors: &Colors, frame: u16, mut put: impl FnMut(u16, u16, Color)) {
+fn ink(colors: &ThemeColors, frame: u16, mut put: impl FnMut(u16, u16, Color)) {
     let theme = &colors.chrome;
     let accent = theme.resolve(Token::Accent);
     let background = theme.resolve(Token::Surface0);
@@ -92,7 +91,7 @@ fn ink(colors: &Colors, frame: u16, mut put: impl FnMut(u16, u16, Color)) {
     }
 }
 
-pub(crate) fn pixel_wordmark(cx: &mut RenderCx<'_>, area: Rect, colors: &Colors, step: u16) {
+pub(crate) fn pixel_wordmark(cx: &mut RenderCx<'_>, area: Rect, colors: &ThemeColors, step: u16) {
     let logo = logo_area(area);
     if logo.width < 47 || logo.height < 7 {
         return;
@@ -115,7 +114,7 @@ pub(crate) fn pixel_wordmark(cx: &mut RenderCx<'_>, area: Rect, colors: &Colors,
     });
 }
 
-fn wordmark(grid: &mut Grid, clusters: &mut ClusterTable, colors: &Colors, step: u16) {
+fn wordmark(grid: &mut Grid, clusters: &mut ClusterTable, colors: &ThemeColors, step: u16) {
     let logo = logo_area(Rect::new(0, 0, grid.width(), grid.height()));
     let theme = &colors.chrome;
     let style = Style::new().bg(theme.resolve(Token::Surface0));
@@ -160,7 +159,7 @@ fn wordmark(grid: &mut Grid, clusters: &mut ClusterTable, colors: &Colors, step:
 pub(crate) fn paint(
     grid: &mut Grid,
     clusters: &mut ClusterTable,
-    colors: &Colors,
+    colors: &ThemeColors,
     step: u16,
     review: Option<&TreeScreen>,
     report: Option<&ScanReport>,
@@ -304,7 +303,7 @@ mod tests {
             paint(
                 &mut grid,
                 &mut clusters,
-                &Colors::default(),
+                &ThemeColors::default(),
                 step,
                 Some(&review),
                 Some(&report),
