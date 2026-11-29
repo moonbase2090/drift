@@ -30,7 +30,7 @@ REPO
   sed -i "s@file://$old@file://$new@" /etc/pacman.conf
   pacman -Syyu --noconfirm
   pacman -Q omarchy-trigmark
-  if pacman -Q omarchy-drift; then exit 1; fi
+  if pacman -Qq | grep -Fx omarchy-drift; then exit 1; fi
   test "$(readlink /var/lib/drift)" = trigmark
   test "$(cat /var/lib/trigmark/snapshots/retained)" = 'previous snapshot'
   test "$(drift --version 2>/tmp/shim-note)" = "$(trigmark --version)"
