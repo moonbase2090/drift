@@ -239,7 +239,7 @@ All borders and rules use Lunatui line sets. Apply and undo plans use its native
 
 ![Real tree, diff layouts, apply and undo, History, Help and command palette](docs/media/solid-modal-borders.gif)
 
-Trigmark uses Lunatui v0.1.45. This capture shows the wide diff rendering test on v0.1.32.
+Trigmark uses Lunatui v0.1.48. This capture shows the wide diff rendering test on v0.1.32.
 
 ![Wide diff rendered with Lunatui v0.1.32](docs/media/lunatui-0.1.32.gif)
 
