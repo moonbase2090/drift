@@ -6,8 +6,8 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 
 | Id | Interaction | Tests |
 |---|---|---|
-| `global.help` | `?` opens the help for the current screen; `?`, `q` or Esc closes it | `overlay::question_mark_opens_the_help_with_every_section_and_escape_closes_it`, `overlay::clicking_the_help_hint_opens_the_help`, `overlay::the_help_scrolls_with_j_and_k_through_every_section`, `overlay::the_help_lists_every_action_of_the_key_map_document` |
-| `global.palette` | `:` opens the command palette; typing narrows it, Enter runs the choice, Esc closes it, and a click on `[:] Palette` opens it | `overlay::colon_opens_the_palette_listing_the_commands_and_escape_closes_it`, `overlay::clicking_the_palette_hint_opens_it`, `overlay::typing_narrows_the_palette_and_backspace_widens_it`, `overlay::enter_runs_the_first_match_and_closes_the_palette`, `overlay::down_chooses_the_next_match_before_enter`, `overlay::clicking_a_palette_row_runs_that_command`, `overlay::a_palette_search_with_no_match_runs_nothing_and_stays_open`, `overlay::a_command_with_no_key_of_its_own_is_reachable_from_the_palette` |
+| `global.help` | `?` opens the help for the current screen. An open Graphite card repaints when the theme changes; `?`, `q` or Esc closes it | `overlay::question_mark_opens_the_help_with_every_section_and_escape_closes_it`, `overlay::clicking_the_help_hint_opens_the_help`, `overlay::the_help_scrolls_with_j_and_k_through_every_section`, `overlay::the_help_lists_every_action_of_the_key_map_document`, `overlay::graphite_help_scrolls_and_escape_returns_to_the_tree` |
+| `global.palette` | `:` opens the command palette; typing narrows it, Enter runs the choice, Esc closes it, and a click on `[:] Palette` opens it | `overlay::colon_opens_the_palette_listing_the_commands_and_escape_closes_it`, `overlay::clicking_the_palette_hint_opens_it`, `overlay::typing_narrows_the_palette_and_backspace_widens_it`, `overlay::enter_runs_the_first_match_and_closes_the_palette`, `overlay::down_chooses_the_next_match_before_enter`, `overlay::clicking_a_palette_row_runs_that_command`, `overlay::a_palette_search_with_no_match_runs_nothing_and_stays_open`, `overlay::a_command_with_no_key_of_its_own_is_reachable_from_the_palette`, `overlay::graphite_palette_filters_selects_and_runs_a_command` |
 | `global.undo-last` | `u` in the tree opens the undo plan for the newest transaction (covered from the tree only) | `plan::u_in_the_tree_opens_the_undo_plan_for_the_newest_transaction` |
 
 ## Tree
@@ -120,10 +120,10 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | Id | Interaction | Tests |
 |---|---|---|
 | `plan.confirm` | `y` or Enter on Confirm writes | `plan::y_confirms_and_writes_the_file_a_backup_and_one_transaction`, `plan::enter_on_the_confirm_button_writes_after_tab_moves_the_focus_to_it`, `plan::clicking_the_confirm_button_writes` |
-| `plan.cancel` | `n`, `q`, Esc or Enter on Cancel writes nothing | `plan::n_cancels_and_changes_nothing`, `plan::q_cancels_the_plan_instead_of_quitting_and_changes_nothing`, `plan::escape_cancels_and_changes_nothing`, `plan::enter_on_the_default_cancel_button_changes_nothing`, `plan::clicking_the_cancel_button_changes_nothing` |
+| `plan.cancel` | `n`, `q`, Esc or Enter on Cancel writes nothing | `plan::n_cancels_and_changes_nothing`, `plan::q_cancels_the_plan_instead_of_quitting_and_changes_nothing`, `plan::escape_cancels_and_changes_nothing`, `plan::enter_on_the_default_cancel_button_changes_nothing`, `plan::clicking_the_cancel_button_changes_nothing`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
 | `plan.focus` | Tab, Left, Right, `h` and `l` move between the buttons | `plan::tab_arrows_h_and_l_move_between_the_buttons` |
-| `plan.select` | `j`, `k`, arrows, Home and End select a file | `plan::j_k_arrows_home_and_end_select_a_file_in_the_plan`, `plan::clicking_a_file_in_the_plan_selects_it` |
-| `plan.expand` | `d` expands or collapses the selected file's diff | `plan::d_expands_the_selected_files_diff_and_a_second_d_collapses_it` |
+| `plan.select` | `j`, `k`, arrows, Home and End select a file | `plan::j_k_arrows_home_and_end_select_a_file_in_the_plan`, `plan::clicking_a_file_in_the_plan_selects_it`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
+| `plan.expand` | `d` expands or collapses the selected file's diff | `plan::d_expands_the_selected_files_diff_and_a_second_d_collapses_it`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
 
 ## Window and theme
 

@@ -215,3 +215,162 @@ fn a_command_with_no_key_of_its_own_is_reachable_from_the_palette() {
     session.press(ENTER);
     session.wait_for("everything marked", |screen| screen.contains("8 marked"));
 }
+
+fn graphite(system: &System) -> Session {
+    system.put("home/.local/state/omarchy/current/theme/colors.toml",
+        "background = '#1a1b26'\nlighter_background = '#24283b'\nforeground = '#a9b1d6'\naccent = '#7aa2f7'\ngreen = '#9ece6a'\nred = '#f7768e'\nyellow = '#e0af68'\n");
+    let mut env = system.env();
+    env.push(("LUNATUI_MODE".into(), "graphite".into()));
+    let session = system.launch_with_env(&[], (120, 36), env);
+    session.wait_for_raster((720, 20));
+    session
+}
+
+fn card_image(session: &Session) -> Vec<u8> {
+    loop {
+        session.wait_for_output(b"\x1b_Ga=t,i=");
+        let header = session.wait_for_output(b";");
+        let fields = std::str::from_utf8(&header).unwrap();
+        let dimension = |name: &str| {
+            fields
+                .split(',')
+                .find_map(|f| f.strip_prefix(name)?.parse::<u32>().ok())
+                .unwrap()
+        };
+        if dimension("s=") > 10 && dimension("v=") > 20 {
+            break;
+        }
+    }
+    let data = session.wait_for_output(b"\x1b_Ga=p,");
+    let mut chunks = data.split(|byte| *byte == 0x1b);
+    let mut payload = chunks.next().unwrap().to_vec();
+    for chunk in chunks.filter(|chunk| chunk.starts_with(b"_G")) {
+        if let Some(at) = chunk.iter().position(|byte| *byte == b';') {
+            payload.extend_from_slice(&chunk[at + 1..]);
+        }
+    }
+    assert!(payload.len() > 4096);
+    session.wait_for_output(b"\x1b[?2026l");
+    payload
+}
+
+#[test]
+fn graphite_help_scrolls_and_escape_returns_to_the_tree() {
+    let system = System::world();
+    let mut session = graphite(&system);
+    session.press("?");
+    let top = card_image(&session);
+    session.click(0, 0);
+    session.press("j");
+    let next = card_image(&session);
+    assert!(top != next, "scrolling changes the image");
+    session.press("k");
+    assert!(
+        top == card_image(&session),
+        "scrolling back restores the first image"
+    );
+    let theme_file = "home/.local/state/omarchy/current/theme/colors.toml";
+    let original = std::fs::read_to_string(system.root().join(theme_file)).unwrap();
+    system.put(theme_file, original.replace("#7aa2f7", "#e65b85"));
+    assert!(
+        top != card_image(&session),
+        "the open card repaints its accent"
+    );
+    system.put(theme_file, original);
+    assert!(
+        top == card_image(&session),
+        "restoring the theme restores the card"
+    );
+    session.press(ESC);
+    session.wait_for_output(b"\x1b_Ga=d,");
+    session.press("G");
+    session.press("?");
+    session.wait_for("tree navigation restored", |s| selected_is(s, "waybar/"));
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_output(b",s=720,v=20,");
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
+}
+
+#[test]
+fn graphite_palette_filters_selects_and_runs_a_command() {
+    let system = System::world();
+    let mut session = graphite(&system);
+    session.press(":");
+    card_image(&session);
+    session.click(0, 0);
+    for ch in ["j", "u", "m", "p"] {
+        session.press(ch);
+        card_image(&session);
+    }
+    session.press(DOWN);
+    card_image(&session);
+    session.press(ENTER);
+    session.press(":");
+    session.wait_for("last row selected", |s| selected_is(s, "waybar/"));
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_output(b"\x1b_Ga=d,");
+    session.press("g");
+    session.press("?");
+    session.wait_for("palette closed", |s| selected_is(s, ".config/"));
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_output(b",s=720,v=20,");
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
+}
+
+#[test]
+fn graphite_plan_selects_expands_and_cancels_without_writing() {
+    let system = System::world();
+    let before = system.read_live("hypr/looknfeel.lua");
+    let mut session = graphite(&system);
+    session.press("a");
+    session.press("t");
+    let first = card_image(&session);
+    session.click(0, 0);
+    let second_file_row = 7;
+    session.click(30, second_file_row);
+    let second_expanded = card_image(&session);
+    session.click(30, second_file_row);
+    let second_collapsed = card_image(&session);
+    assert!(
+        second_expanded != second_collapsed,
+        "the second file's diff toggles"
+    );
+    assert!(first != second_collapsed, "the selected row moves");
+    session.press("k");
+    assert!(card_image(&session) == first, "k restores the first row");
+    session.press("j");
+    assert!(
+        card_image(&session) == second_collapsed,
+        "j selects the second row"
+    );
+    session.press("d");
+    assert!(
+        card_image(&session) == second_expanded,
+        "d opens the selected diff"
+    );
+    session.press("d");
+    assert!(
+        card_image(&session) == second_collapsed,
+        "d collapses that diff"
+    );
+    session.press(TAB);
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_output(b"\x1b_Ga=d,");
+    assert_eq!(system.read_live("hypr/looknfeel.lua"), before);
+    session.press("G");
+    session.press("?");
+    session.wait_for("tree navigation after cancelling", |s| {
+        selected_is(s, "waybar/")
+    });
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_output(b",s=720,v=20,");
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
+}

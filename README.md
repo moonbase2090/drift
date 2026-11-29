@@ -87,6 +87,16 @@ A file you chose to keep is not written, but `d` still shows how the shipped tem
 
 ![Keep mine plan](docs/media/keep-plan.gif)
 
+### Graphite and Cell cards
+
+On terminals with pixel graphics, the plan card highlights the selected file and shows its diff when you press `d`. The Help card groups shortcuts by screen, and the command palette filters actions as you type. Cell mode uses the same controls.
+
+| Card | Graphite capture | Cell capture |
+| --- | --- | --- |
+| Plan with an expanded diff | [Graphite plan](docs/media/cards/graphite-plan.png) | [Cell plan](docs/media/cards/cell-plan.png) |
+| Help and shortcuts | [Graphite Help](docs/media/cards/graphite-help.png) | [Cell Help](docs/media/cards/cell-help.png) |
+| Command palette | [Graphite palette](docs/media/cards/graphite-palette.png) | [Cell palette](docs/media/cards/cell-palette.png) |
+
 ## Tree screen
 
 `trigmark` scans the installed package against your files and shows the result as a path tree. Directories start collapsed, except the ones on the path to the first drifted or overridden file, so a deep folder that does not need review stays out of the way. Every file has a glyph, its status label and a colour, so no status depends on colour alone; the header counts each status and doubles as the filter buttons. `j` and `k` move, `h` and `l` collapse and expand, `1`-`6` filter by status and `0` clears, `/` searches as you type, `Space` marks and `a` marks everything in the filter. The mouse selects, double-clicks to open, scrolls, toggles carets and checkboxes, and presses the header counts and the hint bar. The capture below is the real program: `cargo run -p trigmark-tui --example tree_screen` opens the screen on a sample report. It moves to a file (the summary pane shows its template and base), marks it, filters to upstream changes, then searches for `way`.
@@ -239,7 +249,7 @@ A refused write shows a persistent red `NOT APPLIED` message with the reason. Op
 
 ![A refused take remains visible in the tree and diff, then succeeds after unlocking](docs/media/action-feedback.gif)
 
-All borders and rules use Lunatui line sets. Apply and undo plans use its native Block; tree separators, diff dividers, active drag lines and scrollbar tracks use its line symbols. The command palette keeps its native rounded frame, and Help fills the screen.
+In Cell mode, borders and rules use Lunatui line sets. Apply and undo plans use its native Block; tree separators, diff dividers, active drag lines and scrollbar tracks use its line symbols. The Cell palette uses a rounded frame, and Cell Help fills the screen.
 
 ![Real tree, diff layouts, apply and undo, History, Help and command palette](docs/media/solid-modal-borders.gif)
 

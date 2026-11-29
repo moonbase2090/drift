@@ -844,12 +844,9 @@ impl App for Screen {
     fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
         let mode = frame.mode();
         let (grid, clusters, images) = frame.parts();
-        let (colors, splash_frame) = self.draw(grid, area, clusters);
-        if mode != lunatui_runtime::RenderMode::Graphite {
-            return;
-        }
-        if let Some(step) = splash_frame {
-            if step < crate::splash::BORDER_START {
+        let (colors, splash_step) = self.draw_base(grid, area, clusters);
+        if let Some(step) = splash_step {
+            if mode == lunatui_runtime::RenderMode::Graphite && step < crate::splash::BORDER_START {
                 let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
                     .image_sink(images)
                     .render_mode(mode);
@@ -857,7 +854,28 @@ impl App for Screen {
             }
             return;
         }
-        if self.overlay.is_some() || self.modal.is_some() || self.history.is_some() {
+        if mode != lunatui_runtime::RenderMode::Graphite {
+            self.render_overlays(grid, area, clusters, &colors);
+            return;
+        }
+        if self.overlay.is_some() || self.modal.is_some() {
+            let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
+                .image_sink(images)
+                .render_mode(mode);
+            let painted = match (&mut self.overlay, &mut self.modal) {
+                (Some(Overlay::Help(help)), _) => help.render_graphite(area, &mut cx),
+                (Some(Overlay::Palette(palette)), _) => palette.render_graphite(area, &mut cx),
+                (None, Some(modal)) => modal.dialog.render_graphite(area, &mut cx),
+                (None, None) => return,
+            };
+            if painted {
+                crate::card::dim_text(grid, area);
+            } else {
+                self.render_overlays(grid, area, clusters, &colors);
+            }
+            return;
+        }
+        if self.history.is_some() {
             return;
         }
         let source = grid.clone();
@@ -956,12 +974,15 @@ impl App for Screen {
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
-        self.draw(grid, area, clusters);
+        let (colors, splash_step) = self.draw_base(grid, area, clusters);
+        if splash_step.is_none() {
+            self.render_overlays(grid, area, clusters, &colors);
+        }
     }
 }
 
 impl Screen {
-    fn draw(
+    fn draw_base(
         &mut self,
         grid: &mut Grid,
         area: Rect,
@@ -991,6 +1012,21 @@ impl Screen {
             }
             self.splash = None;
         }
+        (colors, None)
+    }
+
+    fn render_overlays(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        colors: &crate::theme::ThemeColors,
+    ) {
+        if let Some(modal) = self.modal.as_mut() {
+            modal
+                .dialog
+                .render_themed(grid, area, clusters, &colors.chrome);
+        }
         match self.overlay.as_mut() {
             Some(Overlay::Help(help)) => help.render_themed(grid, area, clusters, &colors.chrome),
             Some(Overlay::Palette(palette)) => {
@@ -998,7 +1034,6 @@ impl Screen {
             }
             None => {}
         }
-        (colors, None)
     }
 }
 
@@ -1015,29 +1050,14 @@ impl Screen {
         if let Some(diff) = self.diff.as_mut() {
             diff.set_palette(colors.diff);
             diff.render_themed(grid, area, clusters, &colors.chrome);
-            if let Some(modal) = self.modal.as_mut() {
-                modal
-                    .dialog
-                    .render_themed(grid, area, clusters, &colors.chrome);
-            }
             return;
         }
         if let Some(history) = self.history.as_mut() {
             history.render_themed(grid, area, clusters, &colors.chrome);
-            if let Some(modal) = self.modal.as_mut() {
-                modal
-                    .dialog
-                    .render_themed(grid, area, clusters, &colors.chrome);
-            }
             return;
         }
         if let Some(review) = self.review.as_mut() {
             review.render_themed(grid, area, clusters, &colors.chrome);
-            if let Some(modal) = self.modal.as_mut() {
-                modal
-                    .dialog
-                    .render_themed(grid, area, clusters, &colors.chrome);
-            }
             return;
         }
         if matches!(self.phase, Phase::Scanning) {

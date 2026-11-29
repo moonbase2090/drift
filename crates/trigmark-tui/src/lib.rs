@@ -1,4 +1,5 @@
 mod audit;
+mod card;
 mod commands;
 #[cfg(test)]
 mod contrast;

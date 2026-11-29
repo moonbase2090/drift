@@ -2,6 +2,7 @@ use lunatui_core::{clip_display_prefix, Attrs, ClusterTable, Grid, Rect, Style};
 use lunatui_runtime::keymap::KeyChord;
 use lunatui_term::{Event, KeyCode, KeyEvent, KeyKind, MouseButton, MouseKind, Scroll};
 use lunatui_theme::Token;
+use lunatui_widgets::graphite::Face;
 use lunatui_widgets::{CommandPalette, PaletteEntry, RenderCx, SearchBox, Widget};
 
 use crate::commands::{chords_text, help_lines, keymap_of, Context, GlobalCommand};
@@ -14,6 +15,7 @@ pub enum Outcome {
 }
 
 pub struct Help {
+    context: Context,
     lines: Vec<String>,
     scroll: usize,
     rows: u16,
@@ -22,6 +24,7 @@ pub struct Help {
 impl Help {
     pub fn new(context: Context) -> Self {
         Self {
+            context,
             lines: help_lines(context),
             scroll: 0,
             rows: 0,
@@ -74,6 +77,81 @@ impl Help {
 
     fn scroll_by(&mut self, delta: isize) {
         self.scroll = self.scroll.saturating_add_signed(delta).min(self.limit());
+    }
+
+    pub(crate) fn render_graphite(&mut self, area: Rect, cx: &mut RenderCx<'_>) -> bool {
+        let bounds = crate::card::centered(area, 62, 32);
+        if bounds.height < 7 || bounds.width < 24 {
+            return false;
+        }
+        let rows = bounds.height - 5;
+        let scroll = self
+            .scroll
+            .min(self.lines.len().saturating_sub(usize::from(rows)));
+        let accepted = crate::card::paint(cx, area, bounds, |card| {
+            card.pill(2, 1, 6, "Help", true);
+            card.label(
+                9,
+                1,
+                bounds.width - 11,
+                Face::Regular,
+                "Generated from the keymaps",
+                card.text,
+            );
+            let sections = crate::commands::help_sections(self.context);
+            let mut lines = sections.iter().flat_map(|section| {
+                std::iter::once((None, section.title.as_str()))
+                    .chain(
+                        section
+                            .rows
+                            .iter()
+                            .map(|(key, label)| (Some(key.as_str()), label.as_str())),
+                    )
+                    .chain(std::iter::once((None, "")))
+            });
+            for (offset, (key, label)) in lines
+                .by_ref()
+                .skip(scroll)
+                .take(usize::from(rows))
+                .enumerate()
+            {
+                let row = 3 + offset as u16;
+                match key {
+                    Some(key) => {
+                        let width = (key.chars().count() as u16 + 3).min(bounds.width / 2);
+                        card.pill(2, row, width, key, false);
+                        card.label(
+                            3 + width,
+                            row,
+                            bounds.width - width - 5,
+                            Face::Regular,
+                            label,
+                            card.text,
+                        );
+                    }
+                    None => {
+                        card.label(2, row, bounds.width - 4, Face::SemiBold, label, card.accent)
+                    }
+                }
+            }
+            let footer = bounds.height - 2;
+            card.pill(2, footer, 5, "Esc", false);
+            card.label(8, footer, 5, Face::Regular, "Close", card.text);
+            card.pill(14, footer, 5, "j/k", false);
+            card.label(
+                20,
+                footer,
+                bounds.width - 22,
+                Face::Regular,
+                "Scroll",
+                card.text,
+            );
+        });
+        if accepted {
+            self.rows = rows;
+            self.scroll = scroll;
+        }
+        accepted
     }
 
     pub fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
@@ -304,6 +382,61 @@ impl Palette {
             _ => {}
         }
         Outcome::Stay
+    }
+
+    pub(crate) fn render_graphite(&mut self, area: Rect, cx: &mut RenderCx<'_>) -> bool {
+        let found = self.matched();
+        let accepted = self.with_widget(true, |widget| {
+            let bounds = widget.area(area);
+            if bounds.width < 24 || bounds.height < 4 {
+                return false;
+            }
+            crate::card::paint(cx, area, bounds, |card| {
+                let width = bounds.width - 4;
+                card.label(2, 0, width, Face::SemiBold, "Command palette", card.accent);
+                let query = if self.query.is_empty() {
+                    "Type a command"
+                } else {
+                    &self.query
+                };
+                card.label(2, 1, width - 10, Face::Regular, query, card.text);
+                card.label(
+                    bounds.width - 12,
+                    1,
+                    10,
+                    Face::Regular,
+                    &format!("{} matches", found.len()),
+                    card.accent,
+                );
+                if found.is_empty() {
+                    card.label(2, 2, width, Face::Regular, "No matches", card.text);
+                }
+                for row in 2..bounds.height - 1 {
+                    let Some(at) = widget.entry_at(area, bounds.x + 2, bounds.y + row) else {
+                        continue;
+                    };
+                    let index = found[at];
+                    let entry = &self.entries[index];
+                    if self.selected == Some(index) {
+                        card.focus(row, bounds.width - 2);
+                    }
+                    let keys = (entry.shortcut.chars().count() as u16 + 2).min(width / 2);
+                    card.label(
+                        2,
+                        row,
+                        width - keys - 1,
+                        Face::Regular,
+                        &entry.title,
+                        card.text,
+                    );
+                    card.pill(bounds.width - keys - 2, row, keys, &entry.shortcut, false);
+                }
+            })
+        });
+        if accepted {
+            self.area = Some(area);
+        }
+        accepted
     }
 
     pub fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {

@@ -33,6 +33,7 @@ struct Terminal {
     painted: vt100::Screen,
     frames: Vec<Vec<String>>,
     pending: Vec<u8>,
+    graphics_output: Option<Vec<u8>>,
     open: bool,
     closed: bool,
     raster_sizes: Vec<(u32, u32)>,
@@ -251,6 +252,9 @@ impl Session {
         let slave = unsafe { File::from_raw_fd(slave) };
         let mut command = Command::new(launch.program);
         command.current_dir(cwd).args(&launch.args).env_clear();
+        if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+            command.env("LLVM_PROFILE_FILE", profile);
+        }
         for (key, value) in &launch.env {
             command.env(key, value);
         }
@@ -266,6 +270,10 @@ impl Session {
                 Ok(())
             });
         }
+        let record_graphics = launch
+            .env
+            .iter()
+            .any(|(name, value)| name == "LUNATUI_MODE" && value == "graphite");
         let child = command.spawn().expect("the trigmark binary starts");
         drop(slave);
         let (columns, rows) = launch.size;
@@ -276,6 +284,7 @@ impl Session {
                 painted: vt100::Parser::new(rows, columns, 0).screen().clone(),
                 frames: Vec::new(),
                 pending: Vec::new(),
+                graphics_output: record_graphics.then(Vec::new),
                 open: false,
                 closed: false,
                 raster_sizes: Vec::new(),
@@ -285,17 +294,16 @@ impl Session {
         let feed = Arc::clone(&shared);
         let mut reader = master.try_clone().unwrap();
         let mut reply = master.try_clone().unwrap();
-        let mut kitty = launch
-            .env
-            .iter()
-            .any(|(k, v)| k == "LUNATUI_MODE" && v == "graphite")
-            .then(Kitty::default);
+        let mut kitty = record_graphics.then(Kitty::default);
         std::thread::spawn(move || {
             let mut buffer = [0_u8; 8192];
             loop {
                 match reader.read(&mut buffer) {
                     Ok(size) if size > 0 => {
                         let mut terminal = feed.lock();
+                        if let Some(output) = &mut terminal.graphics_output {
+                            output.extend_from_slice(&buffer[..size]);
+                        }
                         if let Some(kitty) = &mut kitty {
                             kitty.feed(&buffer[..size], &mut terminal, &mut reply);
                         } else {
@@ -318,6 +326,33 @@ impl Session {
             child,
             shared,
         }
+    }
+
+    pub fn wait_for_output(&self, needle: &[u8]) -> Vec<u8> {
+        let mut offset = 0;
+        let mut end = None;
+        let (mut guard, _) = self
+            .shared
+            .changed
+            .wait_timeout_while(self.shared.lock(), PATIENCE, |terminal| {
+                let bytes = terminal.graphics_output.as_ref().unwrap();
+                end = find(&bytes[offset..], needle).map(|at| offset + at + needle.len());
+                offset = bytes.len().saturating_sub(needle.len() - 1);
+                end.is_none() && !terminal.closed
+            })
+            .unwrap();
+        let end = end.unwrap_or_else(|| {
+            panic!(
+                "terminal did not emit {:?}",
+                String::from_utf8_lossy(needle)
+            )
+        });
+        guard
+            .graphics_output
+            .as_mut()
+            .unwrap()
+            .drain(..end)
+            .collect()
     }
 
     pub fn has_raster(&self, size: (u32, u32)) -> bool {
