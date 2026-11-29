@@ -45,6 +45,7 @@ struct Modal {
 }
 
 pub struct Screen {
+    resume_input: bool,
     resolver: Option<Box<dyn Resolver>>,
     historian: Option<Box<dyn Historian>>,
     differ: Option<Box<dyn Differ>>,
@@ -70,6 +71,7 @@ pub struct Screen {
 impl Screen {
     pub fn new() -> Self {
         Self {
+            resume_input: false,
             resolver: None,
             historian: None,
             differ: None,
@@ -185,9 +187,17 @@ pub fn launch_failed(message: &str) -> std::io::Result<()> {
     launch_screen(Screen::failed(message))
 }
 
-fn launch_screen(screen: Screen) -> std::io::Result<()> {
+fn launch_screen(mut screen: Screen) -> std::io::Result<()> {
     let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
+    let pixels = lunatui_runtime::ModePolicy::Auto.with_env_override()
+        != lunatui_runtime::ModePolicy::Cell
+        && crate::wake::pause();
+    screen.resume_input = pixels;
+    let result = run(screen, RunOptions::new(columns, rows).pixels(pixels));
+    if pixels {
+        crate::wake::resume();
+    }
+    result
 }
 
 pub fn launch_worker(worker: WorkerHandle) -> std::io::Result<()> {
@@ -212,8 +222,7 @@ fn launch_attached(screen: Screen) -> std::io::Result<()> {
     if let Some(worker) = screen.worker.as_ref() {
         worker.arm_terminal()?;
     }
-    let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
+    launch_screen(screen)
 }
 
 pub fn quit_bounds(columns: u16, rows: u16) -> Option<Rect> {
@@ -814,6 +823,39 @@ impl Screen {
 }
 
 impl App for Screen {
+    fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
+        if std::mem::take(&mut self.resume_input) {
+            crate::wake::resume();
+        }
+        let mode = frame.mode();
+        let (grid, clusters, images) = frame.parts();
+        self.render(grid, area, clusters);
+        if mode != lunatui_runtime::RenderMode::Graphite
+            || self.overlay.is_some()
+            || self.modal.is_some()
+            || self.history.is_some()
+        {
+            return;
+        }
+        let source = grid.clone();
+        let glyphs = clusters.clone();
+        let cells = crate::graphite::Cells {
+            grid: &source,
+            clusters: &glyphs,
+        };
+        let theme = crate::graphite::theme();
+        let cell_surface = crate::diff_palette::theme_for(theme.variant()).resolve(Token::Surface0);
+        crate::graphite::backdrop(grid, area, &theme, cell_surface);
+        let mut cx = RenderCx::new(grid, clusters, &theme)
+            .image_sink(images)
+            .render_mode(mode);
+        if let Some(diff) = &self.diff {
+            diff.render_graphite(area, &mut cx, &cells);
+        } else if let Some(tree) = &self.review {
+            tree.render_graphite(area, &mut cx, &cells);
+        }
+    }
+
     fn token_palette(&self) -> Option<&[lunatui_core::Color]> {
         self.diff.as_ref().and_then(App::token_palette)
     }

@@ -29,6 +29,10 @@ In a tracked file's diff, choose the result and press `w` to review the real tra
 
 ## Review screen
 
+On a graphics-capable terminal, Trigmark draws the tree and diff with Inter controls and JetBrains Mono paths and code. Click a status chip to filter the tree, click a file to select it, and use the footer keycaps to open the diff or review a write plan. Set `LUNATUI_MODE=cell` to use the cell view. [Cell recording of the same review](docs/media/review-cell.gif)
+
+![Graphite review opening a file and choosing a diff result](docs/media/review-graphite.gif)
+
 `trigmark` opens a screen with a header, a path tree, and the key hints taken from the keymap. While a scan is running the tree shows a scanning row, and the rest of the screen still takes input. Press `r` to scan again, or `u`, on the tree, the diff or the history, to undo the newest transaction (the same plan dialog as the history opens first, and nothing is written until you confirm; in the history `u` undoes the selected row, which starts on the newest). A change under a tracked root starts one follow-up scan after a short pause, including when many changes arrive together. Press `q`, or click Quit, to leave. The terminal is restored when the screen closes. The screen follows the terminal when its size changes, whichever screen or dialog is open, and repaints at the new size.
 
 ![The Trigmark review tree and Help screen](docs/media/trigmark-review.gif)

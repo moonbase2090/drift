@@ -214,7 +214,7 @@ fn legible(hue: [u8; 3], ground: [u8; 3], wanted: u32) -> [u8; 3] {
         .unwrap_or([toward; 3])
 }
 
-fn parse_hex(value: &str) -> Option<[u8; 3]> {
+pub(crate) fn parse_hex(value: &str) -> Option<[u8; 3]> {
     let value = value.trim().trim_matches(['"', '\'']);
     let digits = value.strip_prefix('#')?;
     if digits.len() != 6 || !digits.is_ascii() {
@@ -224,7 +224,7 @@ fn parse_hex(value: &str) -> Option<[u8; 3]> {
     Some([pair(0)?, pair(2)?, pair(4)?])
 }
 
-fn colors_path() -> Option<PathBuf> {
+pub(crate) fn colors_path() -> Option<PathBuf> {
     colors_path_in(std::env::var_os("XDG_STATE_HOME"), std::env::var_os("HOME"))
 }
 

@@ -214,3 +214,37 @@ fn r_rescans_and_keeps_the_list_the_selection_and_the_marks() {
         );
     }
 }
+
+#[test]
+fn graphite_tree_and_diff_footer_hit_the_same_actions_as_cells() {
+    let system = System::builder()
+        .template(&crate::system::TWO_CONFLICTS)
+        .build();
+    let open = |mode: &str| {
+        let mut env = system.env();
+        env.push(("LUNATUI_MODE".into(), mode.into()));
+        system.launch_with_env(&[], (120, 36), env)
+    };
+    let mut cell = open("cell");
+    let tree = cell.wait_for_text("rules.lua");
+    let file = tree.position("rules.lua").unwrap();
+    let open_hint = tree.position("[Enter] Open").unwrap();
+    cell.click(file.0, file.1);
+    cell.click(open_hint.0, open_hint.1);
+    let diff = cell.wait_for_text("a-theirs");
+    assert!(diff.contains("ours") && diff.contains("result"));
+    let help = diff.position("[?] Help").unwrap();
+    cell.click(help.0, help.1);
+    let help_screen = cell.wait_for("diff help", |s| s.first().contains("Help"));
+    assert!(help_screen.contains("hunk"));
+
+    let mut graphite = open("graphite");
+    graphite.wait_for_raster((720, 20)); // Tree row occupies 72 columns.
+    graphite.click(file.0, file.1);
+    graphite.click(open_hint.0, open_hint.1);
+    graphite.wait_for_raster((590, 20)); // The left code pane occupies 59 columns.
+    graphite.click(help.0, help.1);
+    graphite.wait_for("diff help from the Graphite footer", |s| {
+        s.first().contains("Help") && s.contains("hunk")
+    });
+}

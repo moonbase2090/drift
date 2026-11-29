@@ -129,6 +129,8 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 
 | Id | Interaction | Tests |
 |---|---|---|
+| `window.graphite-review` | In Graphite, tree rows, the split preview, diff choices, and footer keycaps use the same actions and click targets as Cell mode | `tree::graphite_tree_and_diff_footer_hit_the_same_actions_as_cells` |
+| `diff.graphite-chips` | Click a status chip to filter the tree, then choose a hunk result and open its write plan from the diff keycaps | `diff::graphite_status_and_choice_chips_open_the_plan_for_the_filtered_file` |
 | `window.resize` | resizing keeps the screen, the selection and an open dialog and repaints at the new size | planned |
 | `window.resize-diff` | resizing across a width boundary switches the diff layout and keeps the selected hunk | `diff::resizing_across_a_width_boundary_follows_the_width_and_keeps_the_hunk` |
 | `window.layouts` | the diff shows five columns (hunks, base, ours, theirs, result) from 200 columns, ours and theirs side by side with the result underneath from 100 columns, and one stacked column below that | `diff::from_200_columns_the_diff_opens_in_five_columns`, `diff::from_100_columns_the_diff_opens_with_ours_and_theirs_side_by_side_and_the_result_below`, `diff::below_100_columns_the_diff_stacks_in_one_column`, `diff::the_layout_edges_are_at_exactly_200_and_100_columns` |
