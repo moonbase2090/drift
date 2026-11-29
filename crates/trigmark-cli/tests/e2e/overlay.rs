@@ -268,6 +268,8 @@ fn graphite_help_scrolls_and_escape_returns_to_the_tree() {
     session.wait_for_output(b"\x1b_Ga=d,");
     session.press("G");
     session.wait_for("tree navigation restored", |s| selected_is(s, "waybar/"));
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
 }
 
 #[test]
@@ -291,6 +293,8 @@ fn graphite_palette_filters_selects_and_runs_a_command() {
     session.wait_for_output(b"\x1b_Ga=d,");
     session.press("g");
     session.wait_for("palette closed", |s| selected_is(s, ".config/"));
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
 }
 
 #[test]
@@ -312,4 +316,6 @@ fn graphite_plan_selects_expands_and_cancels_without_writing() {
     session.press(ESC);
     session.wait_for_text("Cancelled");
     assert_eq!(system.read_live("hypr/looknfeel.lua"), before);
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
 }
