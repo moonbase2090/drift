@@ -121,21 +121,21 @@ fn migrate_previews_and_confirms_the_directory_moves_and_undo_reads_both_legacy_
         ),
     ];
     for (id, rel, live) in fixtures {
+        system.put(&format!("home/{live}"), after);
+        let mode = std::fs::metadata(system.home().join(live))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o7777;
         let backup = format!("backups/{id}/{rel}");
         let manifest = serde_json::json!({"id":id,"time":"2026-01-01T00:00:00Z","package_version":"0.1.4","files":[{
-            "path":rel,"action":"take upstream","sha256_before":digest(before),"sha256_after":digest(after),"mode":420,"backup":backup
+            "path":rel,"action":"take upstream","sha256_before":digest(before),"sha256_after":digest(after),"mode":mode,"backup":backup
         }],"prune":[]});
         system.put(
             &format!("home/.local/state/drift/backups/{id}/manifest.json"),
             manifest.to_string(),
         );
         system.put(&format!("home/.local/state/drift/{backup}"), before);
-        system.put(&format!("home/{live}"), after);
-        std::fs::set_permissions(
-            system.home().join(live),
-            std::fs::Permissions::from_mode(0o644),
-        )
-        .unwrap();
     }
     system.put("home/.local/share/drift/reviewed-version", "4.5");
     system.put("home/.config/drift/config.toml", "");
