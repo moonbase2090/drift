@@ -47,6 +47,23 @@ fn graphite_finishes_the_splash_reveal_before_painting_the_review() {
 }
 
 #[test]
+fn first_graphite_launch_uses_the_migrated_splash_setting() {
+    let system = System::world();
+    system.put("home/.config/drift/config.toml", "splash = false\n");
+    let mut vars = env(&system);
+    vars.push(("LUNATUI_MODE".into(), "graphite".into()));
+    let mut session = system.launch_with_env(&[], (120, 36), vars);
+    session.wait_for_raster((720, 20));
+    assert!(!session.has_raster((940, 140)));
+    assert_eq!(
+        system.home().join(".config/drift").read_link().unwrap(),
+        std::path::Path::new("trigmark")
+    );
+    session.press("q");
+    assert_eq!(session.wait_exit(), 0);
+}
+
+#[test]
 fn a_key_skips_the_splash_without_running_its_review_action() {
     let system = System::world();
     system.put(

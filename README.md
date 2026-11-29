@@ -21,6 +21,12 @@ The commands in these pages are run by a test against a fixture system.
 
 The package name is `omarchy-trigmark`. Follow [the signed pacman repository instructions](docs/install.md) to verify the public key and install it. [Release preparation and local signing tests](docs/releasing.md) are documented separately. AUR publishing is planned for later.
 
+### Upgrading from Drift
+
+Trigmark moves the old configuration, state, and data directories on first use. Run `trigmark migrate --dry-run` to preview the moves before launching the review. Run `trigmark migrate` in a terminal to review the menu, hook, widget, and notification changes. If both directory names exist, Trigmark lists the conflict and waits for you to reconcile the contents.
+
+For this release, the `drift` command forwards its arguments to `trigmark`, and the old directory names point to their replacements. Your transaction history and backups move with the state directory. Use `trigmark undo` to restore files from a previous Drift transaction or undo the menu and hook replacement. Widget sync archives the old plugin folder beside the installed plugins and preserves its bar position.
+
 ## Writing a resolved diff
 
 In a tracked file's diff, choose the result and press `w` to review the real transaction. The plan names the full path and backup location. Confirming backs up an existing file before replacing it; cancelling writes nothing. If the live file or template changed since the diff opened, rescan and review it again.

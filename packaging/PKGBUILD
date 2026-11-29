@@ -4,12 +4,13 @@ pkgver=0.1.4
 pkgrel=1
 pkgdesc='Review local Omarchy configuration against the shipped templates'
 arch=('x86_64')
-url='https://github.com/moonbase2090/drift'
+url='https://github.com/moonbase2090/trigmark'
 license=('MIT')
 depends=('bash' 'glibc' 'libgcc' 'qt6-declarative' 'quickshell')
 makedepends=('git' 'patchelf' 'rust')
-provides=('trigmark')
-conflicts=('trigmark')
+provides=('trigmark' 'omarchy-drift' 'drift')
+replaces=('omarchy-drift')
+conflicts=('trigmark' 'omarchy-drift' 'drift' 'drift-bin' 'drift-diff-bin' 'drift-git')
 install=omarchy-trigmark.install
 options=('!debug' '!lto')
 # The release workflow fills these arrays with the published archive and its checksum.
@@ -34,6 +35,7 @@ package() {
   cd "trigmark-$pkgver"
   install -Dm755 "$srcdir/target/release/trigmark" "$pkgdir/usr/bin/trigmark"
   patchelf --remove-needed ld-linux-x86-64.so.2 "$pkgdir/usr/bin/trigmark"
+  install -Dm755 packaging/drift "$pkgdir/usr/bin/drift"
   install -Dm755 packaging/trigmark-mark-updated "$pkgdir/usr/bin/trigmark-mark-updated"
   install -Dm755 packaging/trigmark-notify-after-upgrade "$pkgdir/usr/lib/trigmark/trigmark-notify-after-upgrade"
   install -Dm755 packaging/hooks/post-update.d/trigmark "$pkgdir/usr/share/$pkgname/hooks/post-update.d/trigmark"

@@ -7,7 +7,7 @@ The package is named `omarchy-trigmark` and provides the `trigmark` command. It 
 These steps work after the first signed release has been published. Download the public key:
 
 ```bash
-curl -fLO https://raw.githubusercontent.com/moonbase2090/drift/main/keys/trigmark-pacman-signing.pub.asc
+curl -fLO https://raw.githubusercontent.com/moonbase2090/trigmark/main/keys/trigmark-pacman-signing.pub.asc
 gpg --show-keys --with-fingerprint trigmark-pacman-signing.pub.asc
 ```
 
@@ -29,7 +29,7 @@ Add this block to `/etc/pacman.conf`:
 ```ini
 [omarchy-trigmark]
 SigLevel = Required DatabaseRequired
-Server = https://github.com/moonbase2090/drift/releases/download/pacman-repo
+Server = https://github.com/moonbase2090/trigmark/releases/download/pacman-repo
 ```
 
 Both the repository database and package require signatures. Install with a full system upgrade:

@@ -24,13 +24,13 @@ No signing material is committed except the public key. Update the pinned finger
 
 ## Local proof without publication
 
-On Arch with the PKGBUILD's dependencies installed:
+On Arch with Docker and the PKGBUILD's dependencies installed:
 
 ```bash
 packaging/test-release.sh /tmp/trigmark-release-proof
 ```
 
-This makes a private copy of the source, creates a one-day throwaway signing key, substitutes that key only in the private copy, builds with `makepkg`, signs with `repo-add`, verifies signatures and checksums, and checks the package's binary and plugin files. It leaves public artifacts in the output directory and deletes its temporary private key and build tree. Production key validation stays unchanged. It never calls GitHub or creates a tag.
+This makes a private copy of the source, creates a one-day throwaway signing key, substitutes that key only in the private copy, builds with `makepkg`, signs with `repo-add`, verifies signatures and checksums, and checks the package's binary and plugin files. It also starts a disposable Arch container, installs the signed v0.1.4 package, and upgrades it through the old repository name. It leaves public artifacts in the output directory and deletes its temporary private key and build tree. It reads the old package and signature from the pacman cache or downloads the release assets. To run the whole proof inside a disposable Arch build container, set `TRIGMARK_TEST_DISPOSABLE_ARCH=1`.
 
 For an end-to-end install, mount the output directory read-only as `/repo` in a disposable, clean Arch container. In that container:
 

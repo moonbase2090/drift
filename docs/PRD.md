@@ -1,6 +1,6 @@
 # Trigmark: product requirements
 
-Status: draft 0.2 · License: MIT · Target repository: `moonbase2090/drift` (public) · Stack: Rust, [Lunatui](https://github.com/moonbase2090/lunatui) v0.1.28 · Platform: Omarchy 4.5 (Arch Linux, Hyprland)
+Status: draft 0.2 · License: MIT · Target repository: `moonbase2090/trigmark` (public) · Stack: Rust, [Lunatui](https://github.com/moonbase2090/lunatui) v0.1.28 · Platform: Omarchy 4.5 (Arch Linux, Hyprland)
 
 ## 1. Problem
 

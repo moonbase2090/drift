@@ -1,5 +1,14 @@
 post_install() {
-  echo "==> As your user, not root:"
+  if [ -d /var/lib/drift ] && [ ! -L /var/lib/drift ]; then
+    if [ -e /var/lib/trigmark ] || [ -L /var/lib/trigmark ]; then
+      echo 'Both /var/lib/drift and /var/lib/trigmark exist. Reconcile the snapshots before running Trigmark.' >&2
+      return 1
+    fi
+    mv -T -- /var/lib/drift /var/lib/trigmark || return 1
+    ln -s trigmark /var/lib/drift || return 1
+  fi
+  echo "==> Switch the notification unit in your user session:"
+  echo "      systemctl --user disable --now drift-notify.path"
   echo "      systemctl --user enable --now trigmark-notify.path"
 }
 

@@ -134,6 +134,9 @@ impl SystemBuilder {
                 0o755,
             )
             .unwrap();
+        builder
+            .file_with_mode("bin/systemctl", b"#!/bin/sh\nexit 1\n", 0o755)
+            .unwrap();
         for name in ["bin/omarchy", "bin/omarchy-shell", "bin/hyprctl"] {
             builder
                 .file_with_mode(name, b"#!/bin/sh\nexit 0\n", 0o755)

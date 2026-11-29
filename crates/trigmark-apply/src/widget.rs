@@ -399,12 +399,101 @@ pub fn widget_sync(
     ask: &mut dyn FnMut() -> bool,
 ) -> Result<WidgetOutcome, String> {
     let id = plugin_id(&paths.source)?;
+    let legacy = paths.plugins.join("drift.status");
+    if id == "io.github.moonbase2090.trigmark" && fs::symlink_metadata(&legacy).is_ok() {
+        refuse_link(&legacy, "drift.status")?;
+        if plugin_id(&legacy)? != "drift.status" {
+            return Err(format!("Unexpected plugin at {}", legacy.display()));
+        }
+        return migrate_widget(paths, omarchy, options, stamp, out, ask);
+    }
     if !paths.plugins.join(&id).is_dir() {
         return Err(format!(
             "{id} is not installed; run trigmark widget install first"
         ));
     }
     refresh(paths, omarchy, options, stamp, out, ask, false)
+}
+
+fn migrate_widget(
+    paths: &WidgetPaths,
+    omarchy: &mut dyn OmarchyShell,
+    options: WidgetOptions,
+    stamp: &str,
+    out: &mut dyn Write,
+    ask: &mut dyn FnMut() -> bool,
+) -> Result<WidgetOutcome, String> {
+    let old = paths.plugins.join("drift.status");
+    let new = plugin_id(&paths.source)?;
+    let backup = backup_dir(&paths.plugins, "drift.status", stamp);
+    let installed = read_tree(&old)?;
+    let source = read_tree(&paths.source)?;
+    let plan = entries(&source, &installed, &read_record(&paths.state));
+    show_plan(out, &new, &plan)?;
+    let shell_file = paths.plugins.with_file_name("shell.json");
+    let settings: serde_json::Value = match fs::read(&shell_file) {
+        Ok(bytes) => {
+            serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", shell_file.display()))?
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => serde_json::Value::Null,
+        Err(err) => return Err(format!("{}: {err}", shell_file.display())),
+    };
+    let placed = settings
+        .pointer("/bar/layout")
+        .and_then(|v| v.as_object())
+        .is_some_and(|sections| {
+            sections
+                .values()
+                .filter_map(|v| v.as_array())
+                .flatten()
+                .any(|entry| entry == "drift.status" || entry["id"] == "drift.status")
+        });
+    let mut steps = Vec::new();
+    if options.place && placed {
+        steps.push(cmd(&[
+            "omarchy",
+            "bar",
+            "move",
+            &new,
+            "--before",
+            "drift.status",
+        ]));
+    }
+    steps.push(cmd(&["omarchy", "plugin", "disable", "drift.status"]));
+    say(
+        out,
+        &format!(
+            "Back up {} at {} and replace its bar entry with {}.\n",
+            old.display(),
+            backup.display(),
+            new
+        ),
+    )?;
+    if options.mode == WidgetMode::DryRun {
+        let mut preview = refresh_steps(&new, placed, false);
+        preview.extend(steps);
+        preview.push(cmd(&["omarchy-shell", "shell", "rescanPlugins"]));
+        return dry_run(out, &preview, "migrated");
+    }
+    if options.mode == WidgetMode::Confirm && !ask() {
+        return Ok(WidgetOutcome::Declined);
+    }
+    let replace = WidgetOptions {
+        place: false,
+        ..options
+    };
+    let outcome = refresh(paths, omarchy, replace, stamp, out, ask, placed)?;
+    if matches!(outcome, WidgetOutcome::Refused | WidgetOutcome::Declined) {
+        return Ok(outcome);
+    }
+    commands(omarchy, out, &steps)?;
+    fs::rename(&old, &backup).map_err(|e| format!("{}: {e}", old.display()))?;
+    commands(
+        omarchy,
+        out,
+        &[cmd(&["omarchy-shell", "shell", "rescanPlugins"])],
+    )?;
+    Ok(WidgetOutcome::Synced)
 }
 
 fn refresh_steps(id: &str, enable: bool, place: bool) -> Vec<Vec<String>> {

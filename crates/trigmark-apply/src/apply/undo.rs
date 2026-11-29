@@ -239,7 +239,7 @@ fn undo_file(
     })
 }
 
-fn sync_parent(dest: &Path) {
+pub(super) fn sync_parent(dest: &Path) {
     if let Some(parent) = dest.parent() {
         if let Ok(dir) = File::open(parent) {
             let _ = dir.sync_all();

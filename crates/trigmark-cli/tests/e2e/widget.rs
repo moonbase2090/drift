@@ -316,3 +316,51 @@ fn widget_install_prefers_the_new_plugin_source_and_accepts_the_old_name() {
         assert_copy(&system, FIRST);
     }
 }
+
+#[test]
+fn syncing_a_legacy_widget_previews_the_replacement_and_preserves_its_bar_position_and_files() {
+    let system = fixture();
+    let legacy = "home/.config/omarchy/plugins/drift.status";
+    system.put(
+        &format!("{legacy}/manifest.json"),
+        r#"{"id":"drift.status"}"#,
+    );
+    system.put(&format!("{legacy}/BarWidget.qml"), EDITED);
+    system.put(
+        "home/.config/omarchy/shell.json",
+        r#"{"bar":{"layout":{"left":[{"id":"clock"},{"id":"drift.status"}]}}}"#,
+    );
+    let preview = run(&system, "sync", &["--dry-run"], 0);
+    assert!(preview.contains("plugin enable io.github.moonbase2090.trigmark"));
+    system.put(
+        "home/.config/omarchy/shell.json",
+        r#"{"bar":{"layout":{"left":["clock","drift.status"]}}}"#,
+    );
+    assert!(!installed(&system).exists());
+    let mut session = launch(&system, "sync", &[]);
+    session.wait_for_text("Continue?");
+    session.press("y\n");
+    assert_eq!(session.wait_exit(), 0);
+    assert_copy(&system, FIRST);
+    let parent = installed(&system).parent().unwrap().to_path_buf();
+    assert!(!parent.join("drift.status").exists());
+    let backup = fs::read_dir(parent)
+        .unwrap()
+        .map(Result::unwrap)
+        .find(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with(".drift.status.bak.")
+        })
+        .unwrap()
+        .path();
+    assert_eq!(
+        fs::read_to_string(backup.join("BarWidget.qml")).unwrap(),
+        EDITED
+    );
+    let commands = log(&system);
+    assert!(commands.contains(
+        "omarchy <bar> <move> <io.github.moonbase2090.trigmark> <--before> <drift.status>"
+    ));
+    assert!(commands.contains("omarchy <plugin> <disable> <drift.status>"));
+}

@@ -17,6 +17,7 @@ pub enum IntegrateOutcome {
     Applied(ApplyReport),
 }
 
+const LEGACY_HOOK: &str = "hooks/post-update.d/drift";
 const CONFIG_PREFIX: &str = ".config/omarchy";
 
 struct Change {
@@ -78,6 +79,20 @@ fn gather(roots: &Roots) -> Result<Vec<Change>, String> {
             before: hook,
             mode: Some(HOOK_MODE),
             from_mode: hook_mode,
+        });
+    }
+    if let Some(before) = read_text(&target(roots, LEGACY_HOOK))? {
+        if before != "#!/bin/bash\ndrift notify\n" {
+            return Err(format!(
+                "{LEGACY_HOOK} has local edits. Move it aside before migrating."
+            ));
+        }
+        changes.push(Change {
+            path: LEGACY_HOOK,
+            before: Some(before),
+            after: String::new(),
+            mode: None,
+            from_mode: existing_mode(&target(roots, LEGACY_HOOK)),
         });
     }
     Ok(changes)
@@ -149,7 +164,9 @@ fn commit(roots: &Roots, id: &str, time: &str, changes: &[Change]) -> Result<App
                 &recorded(change.path),
                 Action::TakeUpstream,
                 before.as_deref(),
-                Some(&sha256_hex(change.after.as_bytes())),
+                (change.path != LEGACY_HOOK)
+                    .then(|| sha256_hex(change.after.as_bytes()))
+                    .as_deref(),
                 change.mode,
                 None,
             )
@@ -172,13 +189,15 @@ fn commit(roots: &Roots, id: &str, time: &str, changes: &[Change]) -> Result<App
             allow_symlink: false,
         })
         .collect();
-    apply(
+    apply_locked(
         roots,
         &Request {
             plan: &plan,
             files: &payloads,
             fail_at: None,
         },
+        Some(&recorded(LEGACY_HOOK)),
+        &mut |_| {},
     )
     .map_err(|error| error.to_string())
 }
