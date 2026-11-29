@@ -136,7 +136,7 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | `theme.fallback` | Missing or unreadable theme files use built-in dark. Trigmark picks up a theme created after launch. | `theme::a_missing_or_unreadable_theme_uses_builtin_dark_and_recovers_live` |
 | `splash.play` | A bare interactive launch spends about three seconds drawing the wordmark, unfolding the file tree, and revealing the review, then holds the final frame for one second | `splash::the_splash_draws_the_wordmark_tree_and_scanline_then_opens_the_review` |
 | `splash.skip` | Any key skips the animation and opens the review | `splash::a_key_skips_the_splash_without_running_its_review_action` |
-| `splash.disable` | Motion and color preferences, piped output, and explicit commands bypass the animation | `splash::reduced_motion_no_color_and_config_each_open_directly_to_review`, `splash::pipes_help_version_and_subcommands_skip_the_splash` |
+| `splash.disable` | Motion and color preferences, piped input or output, and explicit commands bypass the animation | `splash::reduced_motion_no_color_and_config_each_open_directly_to_review`, `splash::pipes_help_version_and_subcommands_skip_the_splash`, `splash::piped_stdin_with_terminal_stdout_opens_directly_to_review` |
 | `theme.dark` | the dark theme draws legible status colours | `theme::dark_and_light_theme_switches_repaint_legible_statuses_without_resetting_selection`, `theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes` |
 | `theme.light` | the light theme drawn from the Omarchy colours file is legible | `theme::dark_and_light_theme_switches_repaint_legible_statuses_without_resetting_selection`, `theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes` |
 
