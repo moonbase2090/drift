@@ -254,6 +254,14 @@ impl Session {
     }
 
     pub fn start_in(launch: Launch<'_>, cwd: &Path) -> Session {
+        Self::spawn(launch, cwd, None)
+    }
+
+    pub fn start_with_piped_stdin(launch: Launch<'_>) -> Session {
+        Self::spawn(launch, Path::new("."), Some(Stdio::piped()))
+    }
+
+    fn spawn(launch: Launch<'_>, cwd: &Path, stdin: Option<Stdio>) -> Session {
         let mut master = -1;
         let mut slave = -1;
         let opened = unsafe {
@@ -275,7 +283,7 @@ impl Session {
             command.env(key, value);
         }
         command
-            .stdin(Stdio::from(slave.try_clone().unwrap()))
+            .stdin(stdin.unwrap_or_else(|| Stdio::from(slave.try_clone().unwrap())))
             .stdout(Stdio::from(slave.try_clone().unwrap()))
             .stderr(Stdio::from(slave.try_clone().unwrap()));
         let slave_fd = slave.as_raw_fd();
@@ -451,8 +459,12 @@ impl Session {
     }
 
     pub fn send(&mut self, bytes: &str) {
-        self.master.write_all(bytes.as_bytes()).unwrap();
-        self.master.flush().unwrap();
+        let input: &mut dyn Write = match self.child.stdin.as_mut() {
+            Some(pipe) => pipe,
+            None => &mut self.master,
+        };
+        input.write_all(bytes.as_bytes()).unwrap();
+        input.flush().unwrap();
     }
 
     pub fn press(&mut self, key: &str) {
