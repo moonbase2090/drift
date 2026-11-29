@@ -117,12 +117,14 @@ fn synced_chip_opens_on_left_click_styles_rotates_recolors_and_hides() {
     system.put("plugin-source/TrigmarkStatus.js", model);
     run(&system, "sync", &["--yes"], 0);
     let suite = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugin-tests/qml");
-    std::os::unix::fs::symlink(installed(&system), system.root().join("plugin")).unwrap();
-    let test = system.root().join("tst_chip.qml");
-    fs::copy(suite.join("tst_chip.qml"), &test).unwrap();
+    let test = "home/.config/omarchy/plugins/tst_chip.qml";
+    system.put(
+        test,
+        include_bytes!("../../../../plugin-tests/qml/tst_chip.qml"),
+    );
     let result = std::process::Command::new("/usr/lib/qt6/bin/qmltestrunner")
         .arg("-input")
-        .arg(test)
+        .arg(system.root().join(test))
         .arg("-import")
         .arg(suite.join("imports"))
         .env("QT_QPA_PLATFORM", "offscreen")

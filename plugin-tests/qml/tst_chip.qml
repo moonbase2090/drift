@@ -1,8 +1,8 @@
 import QtQuick
 import QtTest
 import qs.Commons as Commons
-import "plugin" as Plugin
-import "plugin/TrigmarkStatus.js" as Status
+import "io.github.moonbase2090.trigmark" as Plugin
+import "io.github.moonbase2090.trigmark/TrigmarkStatus.js" as Status
 
 Item {
     width: 300
