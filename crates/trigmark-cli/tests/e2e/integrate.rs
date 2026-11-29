@@ -222,6 +222,12 @@ fn migrate_offers_to_switch_the_enabled_notification_unit() {
         "home/.config/systemd/user/default.target.wants/drift-notify.path",
         "",
     );
+    system.write(
+        "bin/systemctl",
+        r#"#!/bin/sh
+printf '%s\n' "$*" >> "$TRIGMARK_ROOT/unit-calls"
+"#,
+    );
     let (_, preview) = run(&system, &["migrate", "--dry-run"]);
     assert!(
         preview.contains("disable --now drift-notify.path")
@@ -231,4 +237,14 @@ fn migrate_offers_to_switch_the_enabled_notification_unit() {
     session.wait_for_text("Switch notification units now?");
     session.press("n\n");
     assert_eq!(session.wait_exit(), 0);
+    let calls = system.root().join("unit-calls");
+    assert!(!calls.exists());
+    let mut session = system.launch(&["migrate"], (120, 36));
+    session.wait_for_text("Switch notification units now?");
+    session.press("y\n");
+    assert_eq!(session.wait_exit(), 0);
+    assert_eq!(
+        std::fs::read_to_string(calls).unwrap(),
+        "--user enable --now trigmark-notify.path\n--user disable --now drift-notify.path\n"
+    );
 }

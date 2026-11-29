@@ -123,7 +123,7 @@ pub(crate) fn run(dry_run: bool) -> Result<u8, String> {
     }
     if legacy_unit() {
         changes = true;
-        println!("Switch the notification unit:\n  systemctl --user disable --now drift-notify.path\n  systemctl --user enable --now trigmark-notify.path");
+        println!("Switch the notification unit:\n  systemctl --user enable --now trigmark-notify.path\n  systemctl --user disable --now drift-notify.path");
         if !dry_run && interactive && confirm("Switch notification units now?")? {
             for (verb, unit) in [
                 ("enable", "trigmark-notify.path"),

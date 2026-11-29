@@ -30,7 +30,7 @@ trigmark status --bar
 
 During migration, `trigmark widget sync` prints the location of the archived `drift.status` folder. To restore a previously visible widget, move that folder back to `drift.status` in your plugins directory, then run
 
-```sh
+```text
 omarchy-shell shell rescanPlugins
 omarchy plugin enable drift.status --before io.github.moonbase2090.trigmark
 omarchy plugin disable io.github.moonbase2090.trigmark
