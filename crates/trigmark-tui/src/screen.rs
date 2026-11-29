@@ -45,6 +45,7 @@ struct Modal {
 }
 
 pub struct Screen {
+    resume_input: bool,
     resolver: Option<Box<dyn Resolver>>,
     historian: Option<Box<dyn Historian>>,
     differ: Option<Box<dyn Differ>>,
@@ -70,6 +71,7 @@ pub struct Screen {
 impl Screen {
     pub fn new() -> Self {
         Self {
+            resume_input: false,
             resolver: None,
             historian: None,
             differ: None,
@@ -185,9 +187,17 @@ pub fn launch_failed(message: &str) -> std::io::Result<()> {
     launch_screen(Screen::failed(message))
 }
 
-fn launch_screen(screen: Screen) -> std::io::Result<()> {
+fn launch_screen(mut screen: Screen) -> std::io::Result<()> {
     let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
+    let pixels = lunatui_runtime::ModePolicy::Auto.with_env_override()
+        != lunatui_runtime::ModePolicy::Cell
+        && crate::wake::pause();
+    screen.resume_input = pixels;
+    let result = run(screen, RunOptions::new(columns, rows).pixels(pixels));
+    if pixels {
+        crate::wake::resume();
+    }
+    result
 }
 
 pub fn launch_worker(worker: WorkerHandle) -> std::io::Result<()> {
@@ -212,8 +222,7 @@ fn launch_attached(screen: Screen) -> std::io::Result<()> {
     if let Some(worker) = screen.worker.as_ref() {
         worker.arm_terminal()?;
     }
-    let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
+    launch_screen(screen)
 }
 
 pub fn quit_bounds(columns: u16, rows: u16) -> Option<Rect> {
@@ -883,8 +892,45 @@ impl App for Screen {
         }
     }
 
+    fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
+        if std::mem::take(&mut self.resume_input) {
+            crate::wake::resume();
+        }
+        let mode = frame.mode();
+        let (grid, clusters, images) = frame.parts();
+        self.render_base(grid, area, clusters);
+        if mode == lunatui_runtime::RenderMode::Graphite
+            && (self.overlay.is_some() || self.modal.is_some())
+        {
+            let theme = crate::diff_palette::graphite_theme();
+            let mut cx = RenderCx::new(grid, clusters, &theme)
+                .image_sink(images)
+                .render_mode(mode);
+            let painted = match (&mut self.overlay, &mut self.modal) {
+                (Some(Overlay::Help(help)), _) => help.render_graphite(area, &mut cx),
+                (Some(Overlay::Palette(palette)), _) => palette.render_graphite(area, &mut cx),
+                (None, Some(modal)) => modal.dialog.render_graphite(area, &mut cx),
+                (None, None) => return,
+            };
+            if painted {
+                crate::card::dim_text(grid, area);
+                return;
+            }
+        }
+        self.render_overlays(grid, area, clusters);
+    }
+
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
         self.render_base(grid, area, clusters);
+        self.render_overlays(grid, area, clusters);
+    }
+}
+
+impl Screen {
+    fn render_overlays(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        if let Some(modal) = self.modal.as_mut() {
+            modal.dialog.render(grid, area, clusters);
+        }
         match self.overlay.as_mut() {
             Some(Overlay::Help(help)) => help.render(grid, area, clusters),
             Some(Overlay::Palette(palette)) => palette.render(grid, area, clusters),
@@ -899,23 +945,14 @@ impl Screen {
         self.kick_scan();
         if let Some(diff) = self.diff.as_mut() {
             diff.render(grid, area, clusters);
-            if let Some(modal) = self.modal.as_mut() {
-                modal.dialog.render(grid, area, clusters);
-            }
             return;
         }
         if let Some(history) = self.history.as_mut() {
             history.render(grid, area, clusters);
-            if let Some(modal) = self.modal.as_mut() {
-                modal.dialog.render(grid, area, clusters);
-            }
             return;
         }
         if let Some(review) = self.review.as_mut() {
             review.render(grid, area, clusters);
-            if let Some(modal) = self.modal.as_mut() {
-                modal.dialog.render(grid, area, clusters);
-            }
             return;
         }
         if matches!(self.phase, Phase::Scanning) {
@@ -3433,11 +3470,13 @@ mod tests {
                 ((80, 24), (200, 50)),
                 ((200, 50), (100, 30)),
             ] {
-                assert_eq!(
-                    resized_frame(build.as_ref(), first, then),
-                    fresh_frame(build.as_ref(), then),
-                    "{name} {first:?} -> {then:?}"
-                );
+                crate::plan_dialog::with_test_zone("UTC0", || {
+                    assert_eq!(
+                        resized_frame(build.as_ref(), first, then),
+                        fresh_frame(build.as_ref(), then),
+                        "{name} {first:?} -> {then:?}"
+                    );
+                });
             }
         }
     }

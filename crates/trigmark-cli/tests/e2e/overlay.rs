@@ -215,3 +215,99 @@ fn a_command_with_no_key_of_its_own_is_reachable_from_the_palette() {
     session.press(ENTER);
     session.wait_for("everything marked", |screen| screen.contains("8 marked"));
 }
+
+fn graphite(system: &System) -> Session {
+    let mut env = system.env();
+    env.push(("LUNATUI_MODE".into(), "graphite".into()));
+    let mut session = system.launch_with_env(&[], (120, 36), env);
+    session.wait_for_output(b"\x1b[c");
+    session.send("\x1b_Gi=31;OK\x1b\\\x1b[6;16;8t\x1b[?62c");
+    session.wait_for_text("looknfeel.lua");
+    session
+}
+
+fn card_image(session: &Session) -> Vec<u8> {
+    let output = session.wait_for_output(b"\x1b_Ga=p,");
+    let first = output
+        .windows(8)
+        .position(|w| w == b"\x1b_Ga=t,i")
+        .expect("raster upload before placement");
+    let data = &output[first..];
+    let mut payload = Vec::new();
+    for chunk in data
+        .split(|byte| *byte == 0x1b)
+        .filter(|chunk| chunk.starts_with(b"_G"))
+    {
+        if let Some(at) = chunk.iter().position(|byte| *byte == b';') {
+            payload.extend_from_slice(&chunk[at + 1..]);
+        }
+    }
+    assert!(payload.len() > 4096);
+    session.wait_for_output(b"\x1b[?2026l");
+    payload
+}
+
+#[test]
+fn graphite_help_scrolls_and_escape_returns_to_the_tree() {
+    let system = System::world();
+    let mut session = graphite(&system);
+    session.press("?");
+    let top = card_image(&session);
+    session.click(0, 0);
+    session.press("j");
+    let next = card_image(&session);
+    assert!(top != next, "scrolling changes the image");
+    session.press("k");
+    assert!(
+        top == card_image(&session),
+        "scrolling back restores the first image"
+    );
+    session.press(ESC);
+    session.wait_for_output(b"\x1b_Ga=d,");
+    session.press("G");
+    session.wait_for("tree navigation restored", |s| selected_is(s, "waybar/"));
+}
+
+#[test]
+fn graphite_palette_filters_selects_and_runs_a_command() {
+    let system = System::world();
+    let mut session = graphite(&system);
+    session.press(":");
+    card_image(&session);
+    session.click(0, 0);
+    for ch in ["j", "u", "m", "p"] {
+        session.press(ch);
+        card_image(&session);
+    }
+    session.press(DOWN);
+    card_image(&session);
+    session.press(ENTER);
+    session.wait_for("last row selected", |s| selected_is(s, "waybar/"));
+    session.press(":");
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_output(b"\x1b_Ga=d,");
+    session.press("g");
+    session.wait_for("palette closed", |s| selected_is(s, ".config/"));
+}
+
+#[test]
+fn graphite_plan_selects_expands_and_cancels_without_writing() {
+    let system = System::world();
+    let before = system.read_live("hypr/looknfeel.lua");
+    let mut session = graphite(&system);
+    session.press("a");
+    session.wait_for_text("marked");
+    session.press("t");
+    card_image(&session);
+    session.click(0, 0);
+    session.press("j");
+    card_image(&session);
+    session.press("d");
+    card_image(&session);
+    session.press(TAB);
+    card_image(&session);
+    session.press(ESC);
+    session.wait_for_text("Cancelled");
+    assert_eq!(system.read_live("hypr/looknfeel.lua"), before);
+}

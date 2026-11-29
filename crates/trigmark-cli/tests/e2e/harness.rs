@@ -33,6 +33,7 @@ struct Terminal {
     painted: vt100::Screen,
     frames: Vec<Vec<String>>,
     pending: Vec<u8>,
+    graphics_output: Option<Vec<u8>>,
     open: bool,
     closed: bool,
 }
@@ -210,6 +211,10 @@ impl Session {
                 Ok(())
             });
         }
+        let record_graphics = launch
+            .env
+            .iter()
+            .any(|(name, value)| name == "LUNATUI_MODE" && value == "graphite");
         let child = command.spawn().expect("the trigmark binary starts");
         drop(slave);
         let (columns, rows) = launch.size;
@@ -220,6 +225,7 @@ impl Session {
                 painted: vt100::Parser::new(rows, columns, 0).screen().clone(),
                 frames: Vec::new(),
                 pending: Vec::new(),
+                graphics_output: record_graphics.then(Vec::new),
                 open: false,
                 closed: false,
             }),
@@ -233,6 +239,9 @@ impl Session {
                 match reader.read(&mut buffer) {
                     Ok(size) if size > 0 => {
                         let mut terminal = feed.lock();
+                        if let Some(output) = &mut terminal.graphics_output {
+                            output.extend_from_slice(&buffer[..size]);
+                        }
                         terminal.feed(&buffer[..size]);
                         feed.changed.notify_all();
                     }
@@ -251,6 +260,33 @@ impl Session {
             child,
             shared,
         }
+    }
+
+    pub fn wait_for_output(&self, needle: &[u8]) -> Vec<u8> {
+        let mut offset = 0;
+        let mut end = None;
+        let (mut guard, _) = self
+            .shared
+            .changed
+            .wait_timeout_while(self.shared.lock(), PATIENCE, |terminal| {
+                let bytes = terminal.graphics_output.as_ref().unwrap();
+                end = find(&bytes[offset..], needle).map(|at| offset + at + needle.len());
+                offset = bytes.len().saturating_sub(needle.len() - 1);
+                end.is_none() && !terminal.closed
+            })
+            .unwrap();
+        let end = end.unwrap_or_else(|| {
+            panic!(
+                "terminal did not emit {:?}",
+                String::from_utf8_lossy(needle)
+            )
+        });
+        guard
+            .graphics_output
+            .as_mut()
+            .unwrap()
+            .drain(..end)
+            .collect()
     }
 
     pub fn screen(&self) -> Screen {

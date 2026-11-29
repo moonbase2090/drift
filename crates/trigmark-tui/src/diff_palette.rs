@@ -124,6 +124,32 @@ pub(crate) fn active_theme() -> Theme {
     theme_for(active_variant())
 }
 
+pub(crate) fn graphite_theme() -> Theme {
+    let source = colors_path()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .unwrap_or_default();
+    let mut theme = theme_for(variant_from_colors(&source));
+    for line in source.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let token = match key.trim() {
+            "background" => Token::Surface0,
+            "lighter_background" => Token::Surface1,
+            "foreground" => Token::TextPrimary,
+            "accent" => Token::Accent,
+            "green" => Token::Ok,
+            "red" => Token::Fail,
+            "yellow" => Token::Warn,
+            _ => continue,
+        };
+        if let Some([r, g, b]) = parse_hex(value) {
+            theme.set_token(token, Color::Rgb(r, g, b));
+        }
+    }
+    theme
+}
+
 impl Tints {
     pub fn row(&self, kind: RowKind) -> Option<Color> {
         match kind {
