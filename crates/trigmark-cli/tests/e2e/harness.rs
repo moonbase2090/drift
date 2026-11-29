@@ -196,6 +196,9 @@ impl Session {
         let slave = unsafe { File::from_raw_fd(slave) };
         let mut command = Command::new(launch.program);
         command.current_dir(cwd).args(&launch.args).env_clear();
+        if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+            command.env("LLVM_PROFILE_FILE", profile);
+        }
         for (key, value) in &launch.env {
             command.env(key, value);
         }

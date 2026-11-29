@@ -217,6 +217,8 @@ fn a_command_with_no_key_of_its_own_is_reachable_from_the_palette() {
 }
 
 fn graphite(system: &System) -> Session {
+    system.put("home/.local/state/omarchy/current/theme/colors.toml",
+        "background = '#1a1b26'\nlighter_background = '#24283b'\nforeground = '#a9b1d6'\naccent = '#7aa2f7'\ngreen = '#9ece6a'\nred = '#f7768e'\nyellow = '#e0af68'\n");
     let mut env = system.env();
     env.push(("LUNATUI_MODE".into(), "graphite".into()));
     let mut session = system.launch_with_env(&[], (120, 36), env);
