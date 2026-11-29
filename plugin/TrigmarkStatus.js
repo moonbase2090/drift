@@ -1,6 +1,6 @@
 .pragma library
 
-var WIDGET_VERSION = "0.1.4"
+var WIDGET_VERSION = "0.2.0"
 var VERSION_COMMAND = ["sh", "-c", "trigmark --version 2>/dev/null; echo \"exit:$?\""]
 var STATUS_COMMAND = ["sh", "-c", "trigmark status --bar 2>/dev/null; echo \"exit:$?\""]
 

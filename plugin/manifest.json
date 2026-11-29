@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.moonbase2090.trigmark",
   "name": "Trigmark",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Shows the drifted configuration count and opens Trigmark on click.",
   "kinds": ["bar-widget"],
   "entryPoints": {
