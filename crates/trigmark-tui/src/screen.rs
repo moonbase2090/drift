@@ -45,6 +45,7 @@ struct Modal {
 }
 
 pub struct Screen {
+    splash: Option<crate::splash::Splash>,
     resume_input: bool,
     resolver: Option<Box<dyn Resolver>>,
     historian: Option<Box<dyn Historian>>,
@@ -66,11 +67,18 @@ pub struct Screen {
     spin: usize,
     kick: bool,
     worker: Option<WorkerHandle>,
+    theme_watch: Option<crate::theme::ThemeWatch>,
+    initial_theme: crate::theme::ThemeColors,
 }
 
 impl Screen {
     pub fn new() -> Self {
+        Self::with_initial_theme(crate::theme::ThemeColors::load())
+    }
+
+    fn with_initial_theme(initial_theme: crate::theme::ThemeColors) -> Self {
         Self {
+            splash: None,
             resume_input: false,
             resolver: None,
             historian: None,
@@ -92,6 +100,8 @@ impl Screen {
             spin: 0,
             kick: false,
             worker: None,
+            theme_watch: None,
+            initial_theme,
         }
     }
 
@@ -187,21 +197,37 @@ pub fn launch_failed(message: &str) -> std::io::Result<()> {
     launch_screen(Screen::failed(message))
 }
 
-fn launch_screen(mut screen: Screen) -> std::io::Result<()> {
-    let (columns, rows) = terminal_size();
-    let pixels = lunatui_runtime::ModePolicy::Auto.with_env_override()
-        != lunatui_runtime::ModePolicy::Cell
-        && crate::wake::pause();
-    screen.resume_input = pixels;
-    let result = run(screen, RunOptions::new(columns, rows).pixels(pixels));
-    if pixels {
-        crate::wake::resume();
+fn launch_screen(screen: Screen) -> std::io::Result<()> {
+    screen.launch(false)
+}
+
+impl Screen {
+    pub fn launch(mut self, splash: bool) -> std::io::Result<()> {
+        let wake = self
+            .worker
+            .as_ref()
+            .map(WorkerHandle::wake)
+            .unwrap_or_else(crate::wake::Wake::new);
+        crate::wake::arm(&wake)?;
+        self.theme_watch = Some(crate::theme::ThemeWatch::start(wake)?);
+        self.kick_scan();
+        let (columns, rows) = terminal_size();
+        let pixels = crate::wake::terminal().is_some()
+            && lunatui_runtime::ModePolicy::Auto.with_env_override()
+                != lunatui_runtime::ModePolicy::Cell
+            && crate::wake::pause();
+        self.resume_input = pixels;
+        self.splash = splash.then(crate::splash::Splash::default);
+        let result = run(self, RunOptions::new(columns, rows).pixels(pixels));
+        if pixels {
+            crate::wake::resume();
+        }
+        result
     }
-    result
 }
 
 pub fn launch_worker(worker: WorkerHandle) -> std::io::Result<()> {
-    launch_attached(Screen::with_worker(worker))
+    launch_screen(Screen::with_worker(worker))
 }
 
 pub fn launch_worker_with(
@@ -210,19 +236,12 @@ pub fn launch_worker_with(
     historian: Box<dyn Historian>,
     differ: Box<dyn Differ>,
 ) -> std::io::Result<()> {
-    launch_attached(
+    launch_screen(
         Screen::with_worker(worker)
             .with_resolver(resolver)
             .with_historian(historian)
             .with_differ(differ),
     )
-}
-
-fn launch_attached(screen: Screen) -> std::io::Result<()> {
-    if let Some(worker) = screen.worker.as_ref() {
-        worker.arm_terminal()?;
-    }
-    launch_screen(screen)
 }
 
 pub fn quit_bounds(columns: u16, rows: u16) -> Option<Rect> {
@@ -412,7 +431,6 @@ impl Screen {
         match differ
             .diff(&path)
             .and_then(|found| DiffScreen::from_file_diff(&found))
-            .map(|screen| screen.with_palette(crate::diff_palette::DiffPalette::active()))
         {
             Ok(mut screen) => {
                 screen.set_outcome(self.outcome.clone());
@@ -824,17 +842,22 @@ impl Screen {
 
 impl App for Screen {
     fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
-        if std::mem::take(&mut self.resume_input) {
-            crate::wake::resume();
-        }
         let mode = frame.mode();
         let (grid, clusters, images) = frame.parts();
-        self.render(grid, area, clusters);
-        if mode != lunatui_runtime::RenderMode::Graphite
-            || self.overlay.is_some()
-            || self.modal.is_some()
-            || self.history.is_some()
-        {
+        let (colors, splash_frame) = self.draw(grid, area, clusters);
+        if mode != lunatui_runtime::RenderMode::Graphite {
+            return;
+        }
+        if let Some(step) = splash_frame {
+            if step < crate::splash::BORDER_START {
+                let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
+                    .image_sink(images)
+                    .render_mode(mode);
+                crate::splash::pixel_wordmark(&mut cx, area, &colors, step);
+            }
+            return;
+        }
+        if self.overlay.is_some() || self.modal.is_some() || self.history.is_some() {
             return;
         }
         let source = grid.clone();
@@ -843,10 +866,8 @@ impl App for Screen {
             grid: &source,
             clusters: &glyphs,
         };
-        let theme = crate::graphite::theme();
-        let cell_surface = crate::diff_palette::theme_for(theme.variant()).resolve(Token::Surface0);
-        crate::graphite::backdrop(grid, area, &theme, cell_surface);
-        let mut cx = RenderCx::new(grid, clusters, &theme)
+        crate::graphite::backdrop(grid, area, &colors.chrome);
+        let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
             .image_sink(images)
             .render_mode(mode);
         if let Some(diff) = &self.diff {
@@ -861,11 +882,20 @@ impl App for Screen {
     }
 
     fn needs_animation_frames(&self) -> bool {
-        matches!(self.phase, Phase::Scanning)
+        self.splash.is_some() || matches!(self.phase, Phase::Scanning)
     }
 
     fn update(&mut self, event: &Event) -> ControlFlow {
         self.apply_notes();
+        if self.splash.is_some() && matches!(event, Event::Key(_)) {
+            let active = self.splash.take().is_some_and(|s| !s.finished());
+            if active {
+                return ControlFlow::Continue;
+            }
+        }
+        if self.splash.is_some() {
+            return ControlFlow::Continue;
+        }
         if self.overlay.is_some() {
             return self.update_overlay(event);
         }
@@ -926,37 +956,87 @@ impl App for Screen {
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
-        self.render_base(grid, area, clusters);
-        match self.overlay.as_mut() {
-            Some(Overlay::Help(help)) => help.render(grid, area, clusters),
-            Some(Overlay::Palette(palette)) => palette.render(grid, area, clusters),
-            None => {}
-        }
+        self.draw(grid, area, clusters);
     }
 }
 
 impl Screen {
-    fn render_base(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+    fn draw(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+    ) -> (crate::theme::ThemeColors, Option<u16>) {
+        if std::mem::take(&mut self.resume_input) {
+            crate::wake::resume();
+        }
+        let colors = self
+            .theme_watch
+            .as_mut()
+            .map(|watch| watch.current())
+            .unwrap_or(&self.initial_theme)
+            .clone();
+        self.render_base(grid, area, clusters, &colors);
+        if let Some(splash) = self.splash.as_mut() {
+            if let Some(frame) = splash.frame() {
+                crate::splash::paint(
+                    grid,
+                    clusters,
+                    &colors,
+                    frame,
+                    self.review.as_ref(),
+                    self.report.as_ref(),
+                );
+                return (colors, Some(frame));
+            }
+            self.splash = None;
+        }
+        match self.overlay.as_mut() {
+            Some(Overlay::Help(help)) => help.render_themed(grid, area, clusters, &colors.chrome),
+            Some(Overlay::Palette(palette)) => {
+                palette.render_themed(grid, area, clusters, &colors.chrome)
+            }
+            None => {}
+        }
+        (colors, None)
+    }
+}
+
+impl Screen {
+    fn render_base(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        colors: &crate::theme::ThemeColors,
+    ) {
         self.apply_notes();
         self.kick_scan();
         if let Some(diff) = self.diff.as_mut() {
-            diff.render(grid, area, clusters);
+            diff.set_palette(colors.diff);
+            diff.render_themed(grid, area, clusters, &colors.chrome);
             if let Some(modal) = self.modal.as_mut() {
-                modal.dialog.render(grid, area, clusters);
+                modal
+                    .dialog
+                    .render_themed(grid, area, clusters, &colors.chrome);
             }
             return;
         }
         if let Some(history) = self.history.as_mut() {
-            history.render(grid, area, clusters);
+            history.render_themed(grid, area, clusters, &colors.chrome);
             if let Some(modal) = self.modal.as_mut() {
-                modal.dialog.render(grid, area, clusters);
+                modal
+                    .dialog
+                    .render_themed(grid, area, clusters, &colors.chrome);
             }
             return;
         }
         if let Some(review) = self.review.as_mut() {
-            review.render(grid, area, clusters);
+            review.render_themed(grid, area, clusters, &colors.chrome);
             if let Some(modal) = self.modal.as_mut() {
-                modal.dialog.render(grid, area, clusters);
+                modal
+                    .dialog
+                    .render_themed(grid, area, clusters, &colors.chrome);
             }
             return;
         }
@@ -966,8 +1046,7 @@ impl Screen {
         }
         self.columns = area.width;
         self.rows = area.height;
-        let theme = crate::diff_palette::active_theme();
-        let mut cx = RenderCx::new(grid, clusters, &theme);
+        let mut cx = RenderCx::new(grid, clusters, &colors.chrome);
         let text = Style::new()
             .fg(cx.token(Token::TextPrimary))
             .bg(cx.token(Token::Surface0));
@@ -1217,7 +1296,8 @@ mod tests {
     #[test]
     fn snapshots_match_the_empty_screen() {
         for (columns, rows, label) in SIZES {
-            let (grid, clusters) = render_frame(columns, rows);
+            let mut screen = Screen::with_initial_theme(Default::default());
+            let (grid, clusters) = render_once(&mut screen, columns, rows);
             let snap = styled_snapshot(&grid, &clusters);
             let text = grid.display_text(&clusters);
             let lines: Vec<&str> = text.lines().collect();
@@ -2476,7 +2556,7 @@ mod tests {
         let x = line[..at].chars().count();
         assert_eq!(
             grid.get(x as u16, y as u16).unwrap().style().fg,
-            crate::diff_palette::active_theme().resolve(token)
+            screen.initial_theme.chrome.resolve(token)
         );
     }
 
@@ -3475,11 +3555,13 @@ mod tests {
                 ((80, 24), (200, 50)),
                 ((200, 50), (100, 30)),
             ] {
-                assert_eq!(
-                    resized_frame(build.as_ref(), first, then),
-                    fresh_frame(build.as_ref(), then),
-                    "{name} {first:?} -> {then:?}"
-                );
+                crate::plan_dialog::with_test_zone("UTC0", || {
+                    assert_eq!(
+                        resized_frame(build.as_ref(), first, then),
+                        fresh_frame(build.as_ref(), then),
+                        "{name} {first:?} -> {then:?}"
+                    );
+                });
             }
         }
     }
@@ -3524,7 +3606,7 @@ mod tests {
         let mut screen = Screen::new();
         let (grid, _) = render_once(&mut screen, 80, 24);
         let painted = grid.get(0, 0).expect("cell").style().bg;
-        let theme = crate::diff_palette::active_theme();
+        let theme = crate::theme::ThemeColors::load().chrome;
         assert_eq!(painted, theme.resolve(lunatui_theme::Token::Surface0));
     }
 }

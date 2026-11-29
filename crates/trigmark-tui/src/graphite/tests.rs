@@ -54,7 +54,7 @@ fn changed_words_keep_their_own_tint_inside_rounded_hunk_rows() {
         clusters: &glyphs,
     };
     let theme = Theme::builtin(lunatui_theme::Variant::Dark);
-    super::backdrop(&mut grid, area, &theme, theme.resolve(Token::Surface0));
+    super::backdrop(&mut grid, area, &theme);
     let mut capture = Capture::default();
     let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
         .image_sink(&mut capture)
@@ -117,7 +117,7 @@ fn the_accent_bar_follows_the_selected_tree_row() {
             grid: &original,
             clusters: &glyphs,
         };
-        super::backdrop(&mut grid, area, &theme, theme.resolve(Token::Surface0));
+        super::backdrop(&mut grid, area, &theme);
         let mut capture = Capture::default();
         let mut cx = RenderCx::new(&mut grid, &mut clusters, &theme)
             .image_sink(&mut capture)

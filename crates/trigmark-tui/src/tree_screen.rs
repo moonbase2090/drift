@@ -688,9 +688,23 @@ impl TreeScreen {
     }
 
     pub fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        self.render_themed(
+            grid,
+            area,
+            clusters,
+            &crate::theme::ThemeColors::load().chrome,
+        );
+    }
+
+    pub(crate) fn render_themed(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        theme: &lunatui_theme::Theme,
+    ) {
         self.area = Some(area);
-        let theme = crate::diff_palette::active_theme();
-        let mut cx = RenderCx::new(grid, clusters, &theme);
+        let mut cx = RenderCx::new(grid, clusters, theme);
         let base = Style::new()
             .fg(cx.token(Token::TextPrimary))
             .bg(cx.token(Token::Surface0));
@@ -764,7 +778,7 @@ impl TreeScreen {
         self.settle_scroll(usize::from(found.tree.height));
         self.draw_rows(&mut cx, &found, base, dim, selected_style);
         if let Some(rect) = found.divider.filter(|_| self.panel().is_none()) {
-            let style = dim;
+            let style = base.fg(cx.token(Token::Border));
             if rect.width == 1 {
                 cx.fill(rect, style, line::NORMAL.vertical.chars().next().unwrap());
             } else {
@@ -1049,7 +1063,7 @@ fn status_index(status: Status) -> usize {
         .unwrap_or(0)
 }
 
-fn status_style(cx: &RenderCx<'_>, base: Style, status: Status) -> Style {
+pub(crate) fn status_style(cx: &RenderCx<'_>, base: Style, status: Status) -> Style {
     match status {
         Status::Unchanged => base.fg(cx.token(Token::Ok)),
         Status::UpstreamChanged => base.fg(cx.token(Token::Warn)),

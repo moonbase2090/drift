@@ -16,6 +16,7 @@ lunatui-core.workspace = true
 lunatui-runtime.workspace = true
 lunatui-term.workspace = true
 lunatui-theme = { workspace = true, features = ["graphite-extensions"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "std"] }
 lunatui-widgets.workspace = true
 terminal_size.workspace = true
 libc.workspace = true

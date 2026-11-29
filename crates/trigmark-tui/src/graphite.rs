@@ -5,38 +5,6 @@ use lunatui_widgets::{
     PixelCx, RenderCx,
 };
 
-use crate::diff_palette::{colors_path, parse_hex, theme_for, variant_from_colors};
-
-pub(crate) fn theme() -> Theme {
-    let source = colors_path()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .unwrap_or_default();
-    let mut theme = theme_for(variant_from_colors(&source));
-    for line in source.lines() {
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        let token = match key.trim() {
-            "background" => Token::Surface0,
-            "lighter_background" => Token::Surface1,
-            "foreground" => Token::TextPrimary,
-            "light_foreground" => Token::TextMuted,
-            "selection" => Token::FocusFill,
-            "muted" => Token::Border,
-            "accent" => Token::Accent,
-            "green" => Token::Ok,
-            "red" => Token::Fail,
-            "yellow" => Token::Warn,
-            "magenta" => Token::FocusRing,
-            _ => continue,
-        };
-        if let Some([r, g, b]) = parse_hex(value) {
-            theme.set_token(token, Color::Rgb(r, g, b));
-        }
-    }
-    theme
-}
-
 pub(crate) struct Row<'a, 'b> {
     px: &'a mut PixelCx<'b>,
     cw: usize,
@@ -163,13 +131,13 @@ pub(crate) fn divider(cx: &mut RenderCx<'_>, area: Rect) {
     });
 }
 
-pub(crate) fn backdrop(grid: &mut Grid, area: Rect, theme: &Theme, cell_surface: Color) {
+pub(crate) fn backdrop(grid: &mut Grid, area: Rect, theme: &Theme) {
     let bg = theme.resolve(Token::Surface0);
     for y in area.y..area.y.saturating_add(area.height) {
         for x in area.x..area.x.saturating_add(area.width) {
             if let Some(cell) = grid.get(x, y) {
                 let style = cell.style();
-                if style.bg == Color::Default || style.bg == cell_surface {
+                if style.bg == Color::Default {
                     grid.set_style(Rect::new(x, y, 1, 1), style.bg(bg));
                 }
             }

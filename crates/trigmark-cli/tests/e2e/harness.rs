@@ -312,6 +312,10 @@ impl Session {
         }
     }
 
+    pub fn has_raster(&self, size: (u32, u32)) -> bool {
+        self.shared.lock().raster_sizes.contains(&size)
+    }
+
     pub fn wait_for_raster(&self, size: (u32, u32)) {
         let (guard, _) = self
             .shared

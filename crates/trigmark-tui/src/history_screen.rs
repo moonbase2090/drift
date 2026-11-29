@@ -237,9 +237,23 @@ impl HistoryScreen {
     }
 
     pub fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        self.render_themed(
+            grid,
+            area,
+            clusters,
+            &crate::theme::ThemeColors::load().chrome,
+        );
+    }
+
+    pub(crate) fn render_themed(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        theme: &lunatui_theme::Theme,
+    ) {
         self.area = Some(area);
-        let theme = crate::diff_palette::active_theme();
-        let mut cx = RenderCx::new(grid, clusters, &theme);
+        let mut cx = RenderCx::new(grid, clusters, theme);
         let base = Style::new()
             .fg(cx.token(Token::TextPrimary))
             .bg(cx.token(Token::Surface0));

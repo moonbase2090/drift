@@ -201,14 +201,7 @@ fn number(value: Option<&str>, flag: &str) -> Result<u16, String> {
 }
 
 fn live_resolver(registry: &trigmark_core::Registry) -> resolve::LiveResolver {
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(
-            || std::path::PathBuf::from("/run"),
-            std::path::PathBuf::from,
-        );
-    let fresh = scan::paths_from_env();
-    let roots = resolve::roots_for(&fresh, runtime);
+    let (fresh, roots) = state_roots();
     resolve::LiveResolver::new(
         fresh,
         roots,
@@ -227,7 +220,7 @@ fn open_review() -> std::io::Result<()> {
         return trigmark_tui::launch();
     }
     let paths = scan::paths_from_env();
-    let registry = scan::load_registry(&paths)
+    let (registry, splash) = scan::review_settings(&paths)
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
     let watched = watch::dirs(
         &registry,
@@ -239,12 +232,15 @@ fn open_review() -> std::io::Result<()> {
     let worker = trigmark_tui::spawn_scan(move || scan::scan_report(&paths, &registry));
     let watcher = watch::arm(&watched, worker.changes());
     let historian = live_historian();
-    let result = trigmark_tui::launch_worker_with(
-        worker,
-        Box::new(resolver),
-        Box::new(historian),
-        Box::new(differ),
-    );
+    let splash = splash
+        && std::io::stdin().is_terminal()
+        && std::env::var_os("NO_COLOR").is_none()
+        && std::env::var_os("TRIGMARK_REDUCED_MOTION").is_none();
+    let result = trigmark_tui::Screen::with_worker(worker)
+        .with_resolver(Box::new(resolver))
+        .with_historian(Box::new(historian))
+        .with_differ(Box::new(differ))
+        .launch(splash);
     drop(watcher);
     result
 }
@@ -255,14 +251,7 @@ fn main() -> ExitCode {
 }
 
 fn resolve_now(args: &resolve::ResolveArgs) -> Result<u8, String> {
-    let paths = scan::paths_from_env();
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(
-            || std::path::PathBuf::from("/run"),
-            std::path::PathBuf::from,
-        );
-    let roots = resolve::roots_for(&paths, runtime);
+    let (paths, roots) = state_roots();
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| error.to_string())?;
@@ -285,12 +274,7 @@ fn resolve_now(args: &resolve::ResolveArgs) -> Result<u8, String> {
 
 fn state_roots() -> (trigmark_source::ScanPaths, trigmark_apply::Roots) {
     let paths = scan::paths_from_env();
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map_or_else(
-            || std::path::PathBuf::from("/run"),
-            std::path::PathBuf::from,
-        );
+    let runtime = environment::runtime_dir(std::env::var_os("XDG_RUNTIME_DIR"));
     let roots = resolve::roots_for(&paths, runtime);
     (paths, roots)
 }
