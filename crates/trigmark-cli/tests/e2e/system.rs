@@ -220,6 +220,10 @@ impl System {
         self.root.put(rel, bytes.as_ref()).unwrap();
     }
 
+    pub fn point_link(&self, rel: &str, target: &str) {
+        self.root.point_link(rel, target).unwrap();
+    }
+
     pub fn discard_file(&self, rel: &str) {
         self.root.discard_file(rel).unwrap();
     }
@@ -248,6 +252,7 @@ impl System {
             ),
             ("TRIGMARK_ROOT".into(), text(self.root().to_path_buf())),
             ("TERM".into(), "xterm-256color".into()),
+            ("TRIGMARK_REDUCED_MOTION".into(), "1".into()),
             ("EDITOR".into(), text(self.root().join("bin/editor"))),
         ]
     }

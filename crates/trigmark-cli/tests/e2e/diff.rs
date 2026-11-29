@@ -518,3 +518,71 @@ fn the_stacked_column_follows_the_selected_hunk() {
         screen.contains("< ours rule = a-ours")
     });
 }
+
+#[test]
+fn graphite_status_and_choice_chips_open_the_plan_for_the_filtered_file() {
+    let system = System::world();
+    let open = |mode: &str| {
+        let mut env = system.env();
+        env.push(("LUNATUI_MODE".into(), mode.into()));
+        system.launch_with_env(&[], (120, 36), env)
+    };
+    let mut cell = open("cell");
+    let tree = cell.wait_for_text("looknfeel.lua");
+    let status = tree.position("4 ✗ conflict").unwrap();
+    cell.click(status.0 + 1, status.1);
+    let filtered = cell.wait_for("conflict filter", |s| {
+        s.contains("bindings.lua") && !s.contains("looknfeel.lua")
+    });
+    let file = filtered.position("bindings.lua").unwrap();
+    cell.click(file.0, file.1);
+    cell.press(ENTER);
+    let preview = cell.wait_for_text("[t] theirs");
+    let choice = preview.position("[t] theirs").unwrap();
+    let write = preview.position("[W] Write").unwrap();
+
+    let mut graphite = open("graphite");
+    graphite.wait_for_raster((720, 20));
+    graphite.click(status.0 + 1, status.1);
+    graphite.click(file.0, file.1);
+    graphite.press(ENTER);
+    graphite.wait_for_raster((590, 20));
+    graphite.click(choice.0 + 1, choice.1);
+    graphite.click(write.0 + 1, write.1);
+    let plan = graphite.wait_for_text("Apply plan");
+    assert!(plan.contains(".config/hypr/bindings.lua"));
+}
+
+#[test]
+fn graphite_tab_moves_the_filled_pill_between_diff_panes() {
+    let system = rules();
+    system.put(
+        "home/.local/state/omarchy/current/theme/colors.toml",
+        "accent = '#ddffaa'\nlighter_background = '#202430'\nbackground = '#101020'\n",
+    );
+    let size = (220, 24);
+    let mut cell = system.launch(&[], size);
+    let file = cell
+        .wait_for_text("rules.lua")
+        .position("rules.lua")
+        .unwrap();
+    cell.click(file.0, file.1);
+    cell.press(ENTER);
+    let headers = cell.wait_for("five panes", is_four);
+    let hunks = headers.position("hunks").unwrap();
+    let base = headers.position("base").unwrap();
+    let mut env = system.env();
+    env.push(("LUNATUI_MODE".into(), "graphite".into()));
+    let mut session = system.launch_with_env(&[], size, env);
+    session.sample_rasters_at(6, 10);
+    session.wait_for_raster((2200, 20));
+    session.click(file.0, file.1);
+    session.press(ENTER);
+    let filled = [0xdd, 0xff, 0xaa, 255];
+    let hollow = [0x20, 0x24, 0x30, 255];
+    session.wait_for_pill_colors(&[(hunks, filled), (base, hollow)]);
+    session.press(TAB);
+    session.wait_for_pill_colors(&[(hunks, hollow), (base, filled)]);
+    session.press(SHIFT_TAB);
+    session.wait_for_pill_colors(&[(hunks, filled), (base, hollow)]);
+}

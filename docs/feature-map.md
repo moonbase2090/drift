@@ -6,8 +6,8 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 
 | Id | Interaction | Tests |
 |---|---|---|
-| `global.help` | `?` opens the help for the current screen; `?`, `q` or Esc closes it | `overlay::question_mark_opens_the_help_with_every_section_and_escape_closes_it`, `overlay::clicking_the_help_hint_opens_the_help`, `overlay::the_help_scrolls_with_j_and_k_through_every_section`, `overlay::the_help_lists_every_action_of_the_key_map_document` |
-| `global.palette` | `:` opens the command palette; typing narrows it, Enter runs the choice, Esc closes it, and a click on `[:] Palette` opens it | `overlay::colon_opens_the_palette_listing_the_commands_and_escape_closes_it`, `overlay::clicking_the_palette_hint_opens_it`, `overlay::typing_narrows_the_palette_and_backspace_widens_it`, `overlay::enter_runs_the_first_match_and_closes_the_palette`, `overlay::down_chooses_the_next_match_before_enter`, `overlay::clicking_a_palette_row_runs_that_command`, `overlay::a_palette_search_with_no_match_runs_nothing_and_stays_open`, `overlay::a_command_with_no_key_of_its_own_is_reachable_from_the_palette` |
+| `global.help` | `?` opens the help for the current screen. An open Graphite card repaints when the theme changes; `?`, `q` or Esc closes it | `overlay::question_mark_opens_the_help_with_every_section_and_escape_closes_it`, `overlay::clicking_the_help_hint_opens_the_help`, `overlay::the_help_scrolls_with_j_and_k_through_every_section`, `overlay::the_help_lists_every_action_of_the_key_map_document`, `overlay::graphite_help_scrolls_and_escape_returns_to_the_tree` |
+| `global.palette` | `:` opens the command palette; typing narrows it, Enter runs the choice, Esc closes it, and a click on `[:] Palette` opens it | `overlay::colon_opens_the_palette_listing_the_commands_and_escape_closes_it`, `overlay::clicking_the_palette_hint_opens_it`, `overlay::typing_narrows_the_palette_and_backspace_widens_it`, `overlay::enter_runs_the_first_match_and_closes_the_palette`, `overlay::down_chooses_the_next_match_before_enter`, `overlay::clicking_a_palette_row_runs_that_command`, `overlay::a_palette_search_with_no_match_runs_nothing_and_stays_open`, `overlay::a_command_with_no_key_of_its_own_is_reachable_from_the_palette`, `overlay::graphite_palette_filters_selects_and_runs_a_command` |
 | `global.undo-last` | `u` in the tree opens the undo plan for the newest transaction (covered from the tree only) | `plan::u_in_the_tree_opens_the_undo_plan_for_the_newest_transaction` |
 
 ## Tree
@@ -107,6 +107,7 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | `diff.focus-previous` | Shift+Tab moves it back | `diff::tab_and_shift_tab_move_the_pane_focus` |
 | `diff.widen` | `]` widens the focused pane | `diff::bracket_keys_widen_and_narrow_the_focused_pane`, `diff::dragging_a_divider_resizes_the_panes` |
 | `diff.narrow` | `[` narrows it | `diff::bracket_keys_widen_and_narrow_the_focused_pane`, `diff::dragging_a_divider_resizes_the_panes` |
+| `diff.graphite-focus` | The focused pane has a filled heading pill. Tab moves the fill to the next pane and Shift-Tab moves it back. | `diff::graphite_tab_moves_the_filled_pill_between_diff_panes` |
 | `diff.down` | Down scrolls the panes together | `diff::down_and_up_scroll_every_pane_together`, `diff::the_mouse_wheel_scrolls_the_panes` |
 | `diff.up` | Up scrolls back | `diff::down_and_up_scroll_every_pane_together`, `diff::the_mouse_wheel_scrolls_the_panes` |
 | `diff.mine` | `o` takes my side for the hunk | `diff::o_keeps_mine_for_the_hunk_and_the_plan_writes_nothing`, `diff::the_choice_keys_have_click_targets_in_the_header` |
@@ -120,18 +121,25 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | Id | Interaction | Tests |
 |---|---|---|
 | `plan.confirm` | `y` or Enter on Confirm writes | `plan::y_confirms_and_writes_the_file_a_backup_and_one_transaction`, `plan::enter_on_the_confirm_button_writes_after_tab_moves_the_focus_to_it`, `plan::clicking_the_confirm_button_writes` |
-| `plan.cancel` | `n`, `q`, Esc or Enter on Cancel writes nothing | `plan::n_cancels_and_changes_nothing`, `plan::q_cancels_the_plan_instead_of_quitting_and_changes_nothing`, `plan::escape_cancels_and_changes_nothing`, `plan::enter_on_the_default_cancel_button_changes_nothing`, `plan::clicking_the_cancel_button_changes_nothing` |
+| `plan.cancel` | `n`, `q`, Esc or Enter on Cancel writes nothing | `plan::n_cancels_and_changes_nothing`, `plan::q_cancels_the_plan_instead_of_quitting_and_changes_nothing`, `plan::escape_cancels_and_changes_nothing`, `plan::enter_on_the_default_cancel_button_changes_nothing`, `plan::clicking_the_cancel_button_changes_nothing`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
 | `plan.focus` | Tab, Left, Right, `h` and `l` move between the buttons | `plan::tab_arrows_h_and_l_move_between_the_buttons` |
-| `plan.select` | `j`, `k`, arrows, Home and End select a file | `plan::j_k_arrows_home_and_end_select_a_file_in_the_plan`, `plan::clicking_a_file_in_the_plan_selects_it` |
-| `plan.expand` | `d` expands or collapses the selected file's diff | `plan::d_expands_the_selected_files_diff_and_a_second_d_collapses_it` |
+| `plan.select` | `j`, `k`, arrows, Home and End select a file | `plan::j_k_arrows_home_and_end_select_a_file_in_the_plan`, `plan::clicking_a_file_in_the_plan_selects_it`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
+| `plan.expand` | `d` expands or collapses the selected file's diff | `plan::d_expands_the_selected_files_diff_and_a_second_d_collapses_it`, `overlay::graphite_plan_selects_expands_and_cancels_without_writing` |
 
 ## Window and theme
 
 | Id | Interaction | Tests |
 |---|---|---|
+| `window.graphite-review` | In Graphite, tree rows, the split preview, diff choices, and footer keycaps use the same actions and click targets as Cell mode | `tree::graphite_tree_and_diff_footer_hit_the_same_actions_as_cells` |
+| `diff.graphite-chips` | Click a status chip to filter the tree, then choose a hunk result and open its write plan from the diff keycaps | `diff::graphite_status_and_choice_chips_open_the_plan_for_the_filtered_file` |
 | `window.resize` | resizing keeps the screen, the selection and an open dialog and repaints at the new size | planned |
 | `window.resize-diff` | resizing across a width boundary switches the diff layout and keeps the selected hunk | `diff::resizing_across_a_width_boundary_follows_the_width_and_keeps_the_hunk` |
 | `window.layouts` | the diff shows five columns (hunks, base, ours, theirs, result) from 200 columns, ours and theirs side by side with the result underneath from 100 columns, and one stacked column below that | `diff::from_200_columns_the_diff_opens_in_five_columns`, `diff::from_100_columns_the_diff_opens_with_ours_and_theirs_side_by_side_and_the_result_below`, `diff::below_100_columns_the_diff_stacks_in_one_column`, `diff::the_layout_edges_are_at_exactly_200_and_100_columns` |
+| `theme.live` | Tree, open diff and Help repaint on changes to Omarchy's colors without input. Selection, marks and scroll are preserved. | `theme::an_idle_review_follows_theme_replacement_and_keeps_the_marked_selection`, `theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes` |
+| `theme.fallback` | Missing or unreadable theme files use built-in dark. Trigmark picks up a theme created after launch. | `theme::a_missing_or_unreadable_theme_uses_builtin_dark_and_recovers_live` |
+| `splash.play` | A bare interactive launch spends about three seconds drawing the wordmark, unfolding the file tree, and revealing the review, then holds the final frame for one second | `splash::the_splash_draws_the_wordmark_tree_and_scanline_then_opens_the_review`, `splash::graphite_finishes_the_splash_reveal_before_painting_the_review` |
+| `splash.skip` | Any key skips the animation and opens the review | `splash::a_key_skips_the_splash_without_running_its_review_action` |
+| `splash.disable` | Motion and color preferences, piped input or output, and explicit commands bypass the animation | `splash::reduced_motion_no_color_and_config_each_open_directly_to_review`, `splash::pipes_help_version_and_subcommands_skip_the_splash`, `splash::piped_stdin_with_terminal_stdout_opens_directly_to_review` |
 | `theme.dark` | the dark theme draws legible status colours | `theme::dark_and_light_theme_switches_repaint_legible_statuses_without_resetting_selection`, `theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes` |
 | `theme.light` | the light theme drawn from the Omarchy colours file is legible | `theme::dark_and_light_theme_switches_repaint_legible_statuses_without_resetting_selection`, `theme::the_diff_uses_omarchy_hues_and_repaints_its_cached_frame_when_mode_changes` |
 
@@ -143,6 +151,7 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 | `integrate.undo` | `trigmark undo` and the history undo an integrate transaction by removing or restoring both files, and the undo plan names them | `integrate::undo_after_integrate_removes_what_integrate_added`, `integrate::the_history_lists_an_integrate_transaction_and_its_undo_plan_names_the_files` |
 | `snapshot.environment` | Pre-upgrade snapshots honor the system root and store overrides, including the deprecated names | `integrate::snapshot_uses_the_renamed_root_and_store_with_legacy_fallbacks` |
 | `widget.install` | `trigmark widget install` copies the plugin, enables it and places it on the bar | `widget::widget_install_copies_records_enables_and_places_the_plugin`, `widget::widget_install_prefers_the_new_plugin_source_and_accepts_the_old_name`, `widget::widget_dry_run_writes_nothing_and_no_place_skips_the_bar_command` |
+| `widget.chip` | The [bar chip](../plugin-tests/captures/bar-chip.webp) shows the count in 12 px Inter, rotates on a vertical bar, updates its warning-coloured border and dot with the theme, opens Trigmark on left click, and hides when clean | `widget::synced_chip_opens_on_left_click_styles_rotates_recolors_and_hides` |
 | `widget.xdg-homes` | Relative XDG config and state paths place the plugin under `~/.config/omarchy/plugins` and its installation record under `~/.local/state/trigmark` | `widget::relative_xdg_homes_install_the_widget_and_record_under_home` |
 | `widget.sync` | `trigmark widget sync` refreshes the copy and leaves local edits unless forced | `widget::widget_sync_updates_shipped_files_and_yes_cannot_overwrite_local_edits_but_force_backs_them_up`, `widget::widget_sync_reads_the_pty_answer_before_replacing_an_edited_copy` |
 | `widget.remove` | `trigmark widget remove` disables the widget and deletes the copy | `widget::widget_remove_decline_keeps_the_copy_then_yes_removes_it_and_preserves_edits` |
@@ -154,7 +163,7 @@ The harness is described in [testing.md](testing.md). An entry marked `planned` 
 
 | Id | Interaction | Tests |
 |---|---|---|
-| `migrate.directories` | Preview the directory moves with `migrate --dry-run`, then confirm or decline them with `migrate`. A conflict stops all moves. Old transactions remain available to `undo`. | `integrate::migrate_previews_and_confirms_the_directory_moves_and_undo_reads_both_legacy_manifests`, `integrate::migrate_refuses_conflicting_directories_before_moving_state` |
+| `migrate.directories` | Preview the directory moves with `migrate --dry-run`, then confirm or decline them with `migrate`. A conflict stops all moves. Old transactions remain available to `undo`. | `integrate::migrate_previews_and_confirms_the_directory_moves_and_undo_reads_both_legacy_manifests`, `integrate::migrate_refuses_conflicting_directories_before_moving_state`, `splash::first_graphite_launch_uses_the_migrated_splash_setting` |
 | `migrate.integration` | First launch moves legacy state. Confirming the integration diff replaces the old menu row and hook in one transaction. | `integrate::first_run_migrates_state_and_integrate_replaces_the_legacy_entries_in_one_undoable_plan` |
 | `migrate.widget` | Preview and confirm the replacement of `drift.status` with the Trigmark chip. Sync keeps a copy of the installed files and moves the replacement into the old bar position. | `widget::syncing_a_legacy_widget_previews_the_replacement_and_preserves_its_bar_position_and_files` |
 | `migrate.notifications` | Migration offers to switch an enabled Drift notification unit to Trigmark. | `integrate::migrate_offers_to_switch_the_enabled_notification_unit` |

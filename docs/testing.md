@@ -9,6 +9,7 @@ The tests in `crates/trigmark-cli/tests/e2e/` drive the real `trigmark` binary t
 - a C toolchain and `pkg-config` (`build-essential pkg-config`)
 - `libalpm-dev`. The notify tests load `libalpm` at run time to hold a real package-manager lock, and `a_libalpm_transaction_suppresses_until_the_lock_is_removed` fails with "libalpm is not available" without it.
 - `nodejs`. `the_bar_widget_model_passes_its_node_tests` runs the widget model tests with `node --test` and fails when `node` is missing. Set `TRIGMARK_SKIP_JS_TESTS=1` to skip it on a machine without node.
+- Qt 6 Quick Test renders the installed bar chip offscreen and exercises its mouse, layout, color and visibility bindings. On Ubuntu install `qt6-declarative-dev-tools qml6-module-qttest qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-workerscript`. On Arch install `qt6-declarative`.
 
 A missing prerequisite fails those tests on purpose, so a machine that lacks one cannot report a clean run.
 
@@ -35,6 +36,19 @@ Termwright (0.2.0) does the same job, and was tried first. It pulls in an async 
 `python scripts/check-theme-widget-notify-guards.py --repeat 5` runs the PTY suite, repeats the theme/widget/notify cases with eight test threads, then checks nine controlled production mutants. Run it in an idle, clean worktree. It restores each source file in a `finally` block and requires the named test to fail behaviorally. Logs and the commit-stamped summary are written under `target/e2e-guard-proof/`. `--mutant <name>` selects one recipe for investigation. The final PTY run checks the restored source.
 
 Theme tests inspect foreground and background colors from completed terminal frames, including contrast and live dark/light changes. Widget tests inspect installed files, hashes, preserved edits, backups and the arguments passed to fixture Omarchy commands. Notify tests inspect actual notifier arguments, persisted preferences and suppression while real fixture locks are held. All commands run in fixture homes through the same PTY harness as the tree and diff tests.
+
+To regenerate the live theme GIF from the running binary, run:
+
+```sh
+TRIGMARK_CAPTURE=1 cargo test -p trigmark-cli --test e2e an_idle_review_follows_theme_replacement -- --nocapture > /tmp/trigmark-theme-frames.log
+python scripts/render-tui-proof.py /tmp/trigmark-theme-frames.log docs/media/live-theme.gif
+```
+
+The two frames show the same marked selection before and after the fixture switches its active theme symlink.
+
+The Graphite pixel renderer resolves the same theme tokens. This capture shows accent, warning, surface, text and border from left to right, with Tokyo Night above the light theme.
+
+![Five Graphite theme colors under Tokyo Night and the light fixture](media/theme-tokens.png)
 
 ## Config and CLI diagnostic guards
 

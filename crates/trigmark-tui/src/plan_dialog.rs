@@ -5,6 +5,7 @@ use lunatui::{run, App, ControlFlow, RunOptions};
 use lunatui_core::{clip_display_prefix, width, Attrs, ClusterTable, Grid, Rect, Style};
 use lunatui_term::{Event, KeyCode, KeyKind, MouseButton, MouseKind, Scroll};
 use lunatui_theme::Token;
+use lunatui_widgets::graphite::Face;
 use lunatui_widgets::{Block, BorderType, RenderCx, Widget};
 
 use trigmark_core::{Action, PlanView};
@@ -261,10 +262,150 @@ impl PlanDialog {
         self.scroll = self.scroll.min(lines.len().saturating_sub(rows));
     }
 
+    fn paint_line(&self, card: &mut crate::card::Card<'_, '_>, y: u16, width: u16, line: &Line) {
+        match line.kind {
+            Kind::Head => {
+                let file = &self.view.files[line.file];
+                if line.file == self.selected {
+                    card.focus(y, width + 2);
+                }
+                let action = file.action.label();
+                let pill_width = (action.len() as u16 + 2).min(width / 3);
+                card.pill(2, y, pill_width, action, false);
+                let info = format!("{}  ({})", file.path, file.summary.label());
+                card.label(
+                    3 + pill_width,
+                    y,
+                    width - pill_width - 1,
+                    Face::Mono,
+                    &info,
+                    card.text,
+                );
+            }
+            Kind::Backup => card.label(
+                4,
+                y,
+                width - 2,
+                Face::Mono,
+                &keep_tail(line.text.trim_start(), width - 2),
+                card.text,
+            ),
+            Kind::Diff => {
+                let value = line.text.strip_prefix("        ").unwrap_or(&line.text);
+                let tint = match value.chars().next() {
+                    Some('+') => Some(card.ok),
+                    Some('-') => Some(card.fail),
+                    _ => None,
+                };
+                if let Some(tint) = tint {
+                    card.tint(4, y, width - 2, tint, 0.20);
+                }
+                card.label(5, y, width - 3, Face::Mono, value, card.text);
+            }
+        }
+    }
+
+    pub(crate) fn render_graphite(&mut self, area: Rect, cx: &mut RenderCx<'_>) -> bool {
+        let bounds = crate::card::centered(area, MAX_WIDTH, MAX_HEIGHT);
+        let content = Rect::new(
+            bounds.x,
+            bounds.y.saturating_add(1),
+            bounds.width,
+            bounds.height.saturating_sub(2),
+        );
+        let Some(layout) = layout(content, &self.view) else {
+            return false;
+        };
+        let lines = self.lines();
+        let accepted = crate::card::paint(cx, area, bounds, |card| {
+            self.settle_scroll(&lines, usize::from(layout.list.height));
+            let width = bounds.width - 4;
+            let row = |rect: Rect| rect.y - bounds.y;
+            card.label(
+                2,
+                1,
+                width,
+                Face::SemiBold,
+                &format!("Apply plan  {}", self.view.id),
+                card.text,
+            );
+            let summary = format!(
+                "{}    ·    package {}    ·    {} of {} files will be written",
+                shown_time(&self.view.time),
+                self.view.package_version,
+                self.view.writes(),
+                self.view.files.len()
+            );
+            card.label(
+                2,
+                row(layout.header),
+                width,
+                Face::Regular,
+                &summary,
+                card.text,
+            );
+            for (offset, line) in lines
+                .iter()
+                .skip(self.scroll)
+                .take(usize::from(layout.list.height))
+                .enumerate()
+            {
+                let y = row(layout.list) + offset as u16;
+                self.paint_line(card, y, width, line);
+            }
+            if let Some(prune) = layout.prune {
+                let warning = format!(
+                    "{} old transaction(s) will be removed: {}",
+                    self.view.prune.len(),
+                    self.view.prune.join(", ")
+                );
+                card.label(2, row(prune), width, Face::Regular, &warning, card.warn);
+            }
+            card.label(
+                2,
+                row(layout.hint),
+                width,
+                Face::Regular,
+                "d expand diff    ↑/↓ select    Tab switch    y confirm    n or Esc cancel",
+                card.text,
+            );
+            for (rect, label, focus) in [
+                (layout.cancel, "Cancel", Focus::Cancel),
+                (layout.confirm, "Confirm", Focus::Confirm),
+            ] {
+                card.pill(
+                    rect.x - bounds.x,
+                    row(rect),
+                    rect.width,
+                    label,
+                    self.focus == focus,
+                );
+            }
+        });
+        if accepted {
+            self.area = Some(content);
+        }
+        accepted
+    }
+
     pub fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        self.render_themed(
+            grid,
+            area,
+            clusters,
+            &crate::theme::ThemeColors::load().chrome,
+        );
+    }
+
+    pub(crate) fn render_themed(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+        theme: &lunatui_theme::Theme,
+    ) {
         self.area = Some(area);
-        let theme = crate::diff_palette::active_theme();
-        let mut cx = RenderCx::new(grid, clusters, &theme);
+        let mut cx = RenderCx::new(grid, clusters, theme);
         let base = Style::new()
             .fg(cx.token(Token::TextPrimary))
             .bg(cx.token(Token::Surface0));
@@ -492,6 +633,8 @@ fn layout(area: Rect, view: &PlanView) -> Option<Layout> {
 }
 
 struct DialogApp {
+    resume_input: bool,
+    theme: crate::theme::ThemeWatch,
     dialog: PlanDialog,
     outcome: Rc<Cell<Option<Decision>>>,
 }
@@ -507,19 +650,52 @@ impl App for DialogApp {
         }
     }
 
+    fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
+        if std::mem::take(&mut self.resume_input) {
+            crate::wake::resume();
+        }
+        let theme = &self.theme.current().chrome;
+        let mode = frame.mode();
+        let (grid, clusters, images) = frame.parts();
+        if mode == lunatui_runtime::RenderMode::Graphite {
+            let mut cx = RenderCx::new(grid, clusters, theme)
+                .image_sink(images)
+                .render_mode(mode);
+            let base = Style::new().bg(cx.token(Token::Surface0));
+            cx.fill(area, base, ' ');
+            if self.dialog.render_graphite(area, &mut cx) {
+                return;
+            }
+        }
+        self.dialog.render_themed(grid, area, clusters, theme);
+    }
+
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
-        self.dialog.render(grid, area, clusters);
+        self.dialog
+            .render_themed(grid, area, clusters, &self.theme.current().chrome);
     }
 }
 
 pub fn review_plan(view: PlanView) -> std::io::Result<Decision> {
     let (columns, rows) = crate::screen::terminal_dimensions();
     let outcome = Rc::new(Cell::new(None));
+    let wake = crate::wake::Wake::new();
+    crate::wake::arm(&wake)?;
+    let theme = crate::theme::ThemeWatch::start(wake)?;
+    let pixels = lunatui_runtime::ModePolicy::Auto.with_env_override()
+        != lunatui_runtime::ModePolicy::Cell
+        && crate::wake::pause();
     let app = DialogApp {
+        resume_input: pixels,
+        theme,
         dialog: PlanDialog::new(view),
         outcome: Rc::clone(&outcome),
     };
-    run(app, RunOptions::new(columns, rows).pixels(false))?;
+    let result = run(app, RunOptions::new(columns, rows).pixels(pixels));
+    if pixels {
+        crate::wake::resume();
+    }
+    result?;
     Ok(outcome.get().unwrap_or(Decision::Cancel))
 }
 

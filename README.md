@@ -35,6 +35,18 @@ In a tracked file's diff, choose the result and press `w` to review the real tra
 
 ## Review screen
 
+On an interactive launch, the Trigmark wordmark draws in as the first scan runs. The tree unfolds and a scanline reveals the review. Press any key to skip. Set `splash = false` at the top of your Trigmark config to open the review directly. Trigmark also skips the animation when `NO_COLOR` or `TRIGMARK_REDUCED_MOTION` is set.
+
+![Trigmark startup on a terminal with a fixture home](docs/media/startup.gif)
+
+On a graphics-capable terminal, Trigmark draws the tree and diff with Inter controls and JetBrains Mono paths and code. Click a status chip to filter the tree, click a file to select it, and use the footer keycaps to open the diff or review a write plan. Set `LUNATUI_MODE=cell` to use the cell view. [Cell recording of the same review](docs/media/review-cell.gif)
+
+![Graphite review opening a file and choosing a diff result](docs/media/review-graphite.gif)
+
+In the Graphite diff, the focused pane has a filled heading. Press Tab to move focus forward or Shift-Tab to move it back.
+
+![Tab moves the filled heading from hunks to base to ours](docs/media/graphite-pane-focus.gif)
+
 `trigmark` opens a screen with a header, a path tree, and the key hints taken from the keymap. While a scan is running the tree shows a scanning row, and the rest of the screen still takes input. Press `r` to scan again, or `u`, on the tree, the diff or the history, to undo the newest transaction (the same plan dialog as the history opens first, and nothing is written until you confirm; in the history `u` undoes the selected row, which starts on the newest). A change under a tracked root starts one follow-up scan after a short pause, including when many changes arrive together. Press `q`, or click Quit, to leave. The terminal is restored when the screen closes. The screen follows the terminal when its size changes, whichever screen or dialog is open, and repaints at the new size.
 
 ![The Trigmark review tree and Help screen](docs/media/trigmark-review.gif)
@@ -65,7 +77,9 @@ The capture below is the real program in a 170-column terminal, where five colum
 
 ![Two panes below 200 columns](docs/media/four-fallback.gif)
 
-Changed lines are tinted across the whole row, like a git diff. In the two-pane view a line only ours has is green with a `+` in the gutter, a line only theirs has is red with a `-`, and a line changed on both sides is yellow with a `~`. The exact changed characters get a stronger tint of the same color. Where one side has no line, a blank filler row keeps the two panes level and takes no line number. Four-pane, stacked and result views use the same marks. The colors come from the active Omarchy theme (`colors.toml` in its state directory) and fall back to fixed readable colors when no theme is found.
+Changed lines are tinted across the whole row, like a git diff. In the two-pane view a line only ours has is green with a `+` in the gutter, a line only theirs has is red with a `-`, and a line changed on both sides is yellow with a `~`. The exact changed characters get a stronger tint of the same color. Where one side has no line, a blank filler row keeps the two panes level and takes no line number. Four-pane, stacked and result views use the same marks. The review screen follows the active Omarchy theme. Changing themes repaints the tree, diff, dialogs and Help while keeping your place. Trigmark uses the built-in dark palette if it cannot read the theme.
+
+![The same marked file under dark and light Omarchy themes](docs/media/live-theme.gif)
 
 ![Tinted diff rows](docs/media/diff-rows.gif)
 
@@ -82,6 +96,16 @@ Before anything is written, the plan dialog lists every file with its action, th
 A file you chose to keep is not written, but `d` still shows how the shipped template differs from your file, under a line saying your file is kept; the dry run prints the same diff. The capture is the real program: it keeps one local override and expands it.
 
 ![Keep mine plan](docs/media/keep-plan.gif)
+
+### Graphite and Cell cards
+
+On terminals with pixel graphics, the plan card highlights the selected file and shows its diff when you press `d`. The Help card groups shortcuts by screen, and the command palette filters actions as you type. Cell mode uses the same controls.
+
+| Card | Graphite capture | Cell capture |
+| --- | --- | --- |
+| Plan with an expanded diff | [Graphite plan](docs/media/cards/graphite-plan.png) | [Cell plan](docs/media/cards/cell-plan.png) |
+| Help and shortcuts | [Graphite Help](docs/media/cards/graphite-help.png) | [Cell Help](docs/media/cards/cell-help.png) |
+| Command palette | [Graphite palette](docs/media/cards/graphite-palette.png) | [Cell palette](docs/media/cards/cell-palette.png) |
 
 ## Tree screen
 
@@ -107,7 +131,7 @@ Every action has a key, and every action can be reached with the mouse. [docs/in
 
 ![Clickable diff hint bar](docs/media/diff-hints.gif)
 
-When the active Omarchy theme sets its mode to light, Trigmark uses Lunatui's light variant. A dark mode, any other mode, or a missing colors file keeps the dark variant. Text on the light surface stays above the contrast bar. The light variant's accent and status colours still fall short of it. The diff row tints and gutter marks are checked at 4.5:1 against the built-in hues and four Omarchy themes (dark, light, rose and grey) on both Lunatui themes; a gutter mark whose theme colour would vanish on its row is lightened or darkened until it reads.
+Trigmark uses the light Lunatui palette when the theme sets `mode = "light"`. It adjusts text, accent and status colors for contrast against the theme surfaces. Diff gutter marks also adjust to keep at least 4.5:1 contrast against their tinted rows.
 
 ## Empty and error states
 
@@ -145,7 +169,7 @@ Launch Trigmark from the Omarchy menu. The menu action is `omarchy-launch-or-foc
 
 `trigmark notify` scans and, when configuration has drifted, sends a notification through `omarchy-notification-send`. One drifted file reads `1 config drifted`; more than one reads `N configs drifted`. The urgency is normal, and clicking the notification runs `omarchy-launch-or-focus-tui --app-id=TUI.float trigmark`, which opens Trigmark or focuses the existing window. Nothing is sent when the count is zero, while another process holds the Omarchy update lock, while the pacman database lock exists, or after `trigmark notify off`. The post-update hook inherits the Omarchy lock and still sends, and it still checks the pacman lock. An Omarchy lock file left behind does not block a later notify. Pacman removes its database lock when the transaction ends. Notifications are on until turned off. `trigmark notify on` turns them back on, and that choice is kept in Trigmark's state.
 
-The bar widget in `plugin/` has id `io.github.moonbase2090.trigmark`. It runs `trigmark status --bar` every five minutes. The JSON `text` field is the drifted count, and the widget hides when that field is empty. A click runs the same floating launcher. Before it counts anything the widget runs `trigmark --version`. If `trigmark` is not on `PATH` the pill reads "Trigmark missing" and its tooltip points at the install steps in `docs/install.md`; if the version's major and minor numbers differ from the widget's (the manifest version) it reads "Trigmark mismatch" and says whether to update the package or run `trigmark widget sync`; a failing `trigmark status --bar` reads "Trigmark error". The widget never installs anything, and a click opens Trigmark only when the check passed. The decision logic is in `plugin/TrigmarkStatus.js`, tested with stub `trigmark` binaries by `plugin-tests/`, which `cargo test` runs through `node --test`. `omarchy plugin validate ./plugin` checks the folder. `trigmark widget install` copies the folder into your Omarchy plugins directory as `io.github.moonbase2090.trigmark`, runs `omarchy-shell shell rescanPlugins`, enables it with `omarchy plugin enable io.github.moonbase2090.trigmark` and puts it on the bar with `omarchy bar put io.github.moonbase2090.trigmark` (`--no-place` leaves the bar alone, `--dry-run` shows the copy and the commands and does nothing). It copies from `/usr/share/omarchy-trigmark/plugin` when that exists, from `TRIGMARK_PLUGIN_DIR` or `--source` when given, and from the repository's `plugin/` folder otherwise. `trigmark widget sync` refreshes the copy after an upgrade and `trigmark widget remove` disables the widget and deletes your copy; the packaged files and the binary stay. A file you edited is never overwritten without asking: `--yes` does not allow it, answering `y` or passing `--force` does, and your edited copy is saved next to the plugin as `.io.github.moonbase2090.trigmark.bak.<time>` first. Without Omarchy on `PATH` the command says so and writes nothing.
+The bar widget in `plugin/` has id `io.github.moonbase2090.trigmark`. It runs `trigmark status --bar` every five minutes. When the JSON `text` field is `"3"`, the chip shows `3 drifted`. An empty field hides the chip. A click runs the same floating launcher. Before it counts anything the widget runs `trigmark --version`. If `trigmark` is not on `PATH` the pill reads "Trigmark missing" and its tooltip points at the install steps in `docs/install.md`; if the version's major and minor numbers differ from the widget's (the manifest version) it reads "Trigmark mismatch" and says whether to update the package or run `trigmark widget sync`; a failing `trigmark status --bar` reads "Trigmark error". The widget never installs anything, and a click opens Trigmark only when the check passed. The decision logic is in `plugin/TrigmarkStatus.js`, tested with stub `trigmark` binaries by `plugin-tests/`, which `cargo test` runs through `node --test`. `omarchy plugin validate ./plugin` checks the folder. `trigmark widget install` copies the folder into your Omarchy plugins directory as `io.github.moonbase2090.trigmark`, runs `omarchy-shell shell rescanPlugins`, enables it with `omarchy plugin enable io.github.moonbase2090.trigmark` and puts it on the bar with `omarchy bar put io.github.moonbase2090.trigmark` (`--no-place` leaves the bar alone, `--dry-run` shows the copy and the commands and does nothing). It copies from `/usr/share/omarchy-trigmark/plugin` when that exists, from `TRIGMARK_PLUGIN_DIR` or `--source` when given, and from the repository's `plugin/` folder otherwise. `trigmark widget sync` refreshes the copy after an upgrade and `trigmark widget remove` disables the widget and deletes your copy; the packaged files and the binary stay. A file you edited is never overwritten without asking: `--yes` does not allow it, answering `y` or passing `--force` does, and your edited copy is saved next to the plugin as `.io.github.moonbase2090.trigmark.bak.<time>` first. Without Omarchy on `PATH` the command says so and writes nothing.
 
 The interface is a path tree plus the per-file diff. Classification uses the installed package file list and, when available, a cache of the previous package version, so "matches template," "local override," and "conflicts with a new upstream change" stay distinct.
 
@@ -235,11 +259,11 @@ A refused write shows a persistent red `NOT APPLIED` message with the reason. Op
 
 ![A refused take remains visible in the tree and diff, then succeeds after unlocking](docs/media/action-feedback.gif)
 
-All borders and rules use Lunatui line sets. Apply and undo plans use its native Block; tree separators, diff dividers, active drag lines and scrollbar tracks use its line symbols. The command palette keeps its native rounded frame, and Help fills the screen.
+In Cell mode, borders and rules use Lunatui line sets. Apply and undo plans use its native Block; tree separators, diff dividers, active drag lines and scrollbar tracks use its line symbols. The Cell palette uses a rounded frame, and Cell Help fills the screen.
 
 ![Real tree, diff layouts, apply and undo, History, Help and command palette](docs/media/solid-modal-borders.gif)
 
-Trigmark uses Lunatui v0.1.45. This capture shows the wide diff rendering test on v0.1.32.
+Trigmark uses Lunatui v0.1.48. This capture shows the wide diff rendering test on v0.1.32.
 
 ![Wide diff rendered with Lunatui v0.1.32](docs/media/lunatui-0.1.32.gif)
 

@@ -2,7 +2,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::io::Write;
 
-use trigmark_core::{absolute_xdg_dir, registry_from_user_config, Registry, ScanReport};
+use trigmark_core::{absolute_xdg_dir, review_config, Registry, ScanReport};
 use trigmark_source::{
     build_report, read_ignored, trigmark_share, trigmark_state, ResolvePaths, ScanPaths,
     SourcePaths,
@@ -68,12 +68,14 @@ pub(crate) fn scan_report(paths: &ScanPaths, registry: &Registry) -> Result<Scan
 }
 
 pub(crate) fn registry(paths: &ScanPaths) -> Result<Registry, String> {
+    Ok(review_settings(paths)?.0)
+}
+
+pub(crate) fn review_settings(paths: &ScanPaths) -> Result<(Registry, bool), String> {
     let path = &paths.user_config;
     match fs::read_to_string(path) {
-        Ok(text) => {
-            registry_from_user_config(&text).map_err(|error| format!("{}: {error}", path.display()))
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Registry::v1()),
+        Ok(text) => review_config(&text).map_err(|error| format!("{}: {error}", path.display())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok((Registry::v1(), true)),
         Err(error) => Err(format!("{}: {error}", path.display())),
     }
 }

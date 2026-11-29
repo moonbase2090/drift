@@ -1,3 +1,4 @@
+mod pixels;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -6,7 +7,7 @@ use lunatui_core::symbols::line;
 use lunatui_core::{clip_display_prefix, width, Attrs, Color, Grid, Rect, Style, CLUSTER_TAG};
 use lunatui_runtime::keymap::{Command, KeyChord, Keymap};
 use lunatui_term::{Event, KeyCode, Modifiers, MouseButton, MouseEvent, MouseKind, Scroll};
-use lunatui_theme::{Token, Variant};
+use lunatui_theme::{Theme, Token};
 use lunatui_widgets::{
     CodeHighlight, CodeMark, CodeView, CodeViewState, DividerId, RenderCx, SplitAxis, SplitDrag,
     SplitLayout, SplitTree, Widget, WidgetState,
@@ -145,6 +146,13 @@ fn render_hints(area: Rect, cx: &mut RenderCx<'_>) {
     }
 }
 
+const CHOICE_CHIPS: [(&str, &str); 4] = [
+    (MINE, " [o] mine"),
+    (THEIRS, " [t] theirs"),
+    (BOTH, " [b] both"),
+    (EDIT, " [e] edit"),
+];
+
 struct Chip {
     command: &'static str,
     x: u16,
@@ -156,7 +164,7 @@ struct Painted {
     columns: u16,
     rows: u16,
     generation: u64,
-    variant: Variant,
+    theme: Theme,
     grid: Grid,
 }
 
@@ -265,9 +273,15 @@ impl DiffScreen {
     }
 
     pub fn with_palette(mut self, palette: DiffPalette) -> Self {
-        self.palette = palette;
-        self.painted = None;
+        self.set_palette(palette);
         self
+    }
+
+    pub(crate) fn set_palette(&mut self, palette: DiffPalette) {
+        if self.palette != palette {
+            self.palette = palette;
+            self.painted = None;
+        }
     }
 
     pub fn with_title(mut self, title: &str) -> Self {
@@ -633,16 +647,10 @@ impl DiffScreen {
             line.push_str("  ");
             line.push_str(notice);
         }
-        let chips = [
-            (MINE, " [o] mine"),
-            (THEIRS, " [t] theirs"),
-            (BOTH, " [b] both"),
-            (EDIT, " [e] edit"),
-        ];
-        let extra: usize = chips.iter().map(|(_, label)| label.len()).sum();
-        if line.len() + extra <= usize::from(area.width) {
-            for (command, label) in chips {
-                let start = line.len();
+        let extra: usize = CHOICE_CHIPS.iter().map(|(_, label)| label.len()).sum();
+        if width(&line) + extra <= usize::from(area.width) {
+            for (command, label) in CHOICE_CHIPS {
+                let start = width(&line);
                 line.push_str(label);
                 let bracket = label.find('[').unwrap_or(0);
                 self.chips.push(Chip {
@@ -1264,22 +1272,48 @@ impl App for DiffScreen {
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut lunatui_core::ClusterTable) {
+        self.render_themed(
+            grid,
+            area,
+            clusters,
+            &crate::theme::ThemeColors::load().chrome,
+        );
+    }
+
+    fn token_palette(&self) -> Option<&[Color]> {
+        if self.force_redraw.swap(false, Ordering::Relaxed) {
+            self.redraw_phase.fetch_xor(true, Ordering::Relaxed);
+        }
+        if self.redraw_phase.load(Ordering::Relaxed) {
+            Some(&[])
+        } else {
+            None
+        }
+    }
+}
+
+impl DiffScreen {
+    pub(crate) fn render_themed(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut lunatui_core::ClusterTable,
+        theme: &Theme,
+    ) {
         self.columns = area.width;
         self.rows = area.height;
         self.note_class();
-        let theme = crate::diff_palette::active_theme();
-        let variant = theme.variant();
         if let Some(painted) = &self.painted {
             if painted.columns == area.width
                 && painted.rows == area.height
                 && painted.generation == self.generation
-                && painted.variant == variant
+                && &painted.theme == theme
             {
                 grid.blit(&painted.grid, area, area.x, area.y);
                 return;
             }
         }
-        let mut cx = RenderCx::new(grid, clusters, &theme);
+        let mut cx = RenderCx::new(grid, clusters, theme);
         let text = Style::new()
             .fg(cx.token(Token::TextPrimary))
             .bg(cx.token(Token::Surface0));
@@ -1324,7 +1358,7 @@ impl App for DiffScreen {
                 columns: area.width,
                 rows: area.height,
                 generation: self.generation,
-                variant,
+                theme: theme.clone(),
                 grid: grid.clone(),
             });
         } else {
@@ -1332,19 +1366,6 @@ impl App for DiffScreen {
         }
     }
 
-    fn token_palette(&self) -> Option<&[Color]> {
-        if self.force_redraw.swap(false, Ordering::Relaxed) {
-            self.redraw_phase.fetch_xor(true, Ordering::Relaxed);
-        }
-        if self.redraw_phase.load(Ordering::Relaxed) {
-            Some(&[])
-        } else {
-            None
-        }
-    }
-}
-
-impl DiffScreen {
     pub(crate) fn run(&mut self, id: &str) -> Option<ControlFlow> {
         Some(match id {
             QUIT => ControlFlow::Break,
@@ -2227,13 +2248,28 @@ fn mouse_quits(columns: u16, rows: u16, mouse: &MouseEvent) -> bool {
 mod tests {
     use std::time::Duration;
 
-    use lunatui::render_once;
     use lunatui_term::KeyEvent;
     use lunatui_test::styled_snapshot;
     use trigmark_core::MAX_DIFF_BYTES;
     use trigmark_fixtures::{busy_for, cpu_cost};
 
     use super::*;
+
+    fn render_once(
+        screen: &mut DiffScreen,
+        columns: u16,
+        rows: u16,
+    ) -> (Grid, lunatui_core::ClusterTable) {
+        let mut grid = Grid::new(columns, rows);
+        let mut clusters = lunatui_core::ClusterTable::new();
+        screen.render_themed(
+            &mut grid,
+            Rect::new(0, 0, columns, rows),
+            &mut clusters,
+            &Theme::builtin(lunatui_theme::Variant::Dark),
+        );
+        (grid, clusters)
+    }
 
     fn timed_frame(
         screen: &mut DiffScreen,

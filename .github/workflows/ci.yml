@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
-      - run: sudo apt-get update && sudo apt-get install -y libalpm-dev
+      - run: sudo apt-get update && sudo apt-get install -y libalpm-dev qt6-declarative-dev-tools qml6-module-qttest qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-workerscript
       - run: cargo test --workspace
       - run: umask 0077 && cargo test --workspace
 

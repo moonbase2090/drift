@@ -1,10 +1,12 @@
 mod audit;
+mod card;
 mod commands;
 #[cfg(test)]
 mod contrast;
 mod diff;
 mod diff_palette;
 mod differ;
+mod graphite;
 mod historian;
 mod history_screen;
 mod outcome;
@@ -12,7 +14,9 @@ mod overlay;
 mod plan_dialog;
 mod resolver;
 mod screen;
+mod splash;
 mod suspend;
+pub mod theme;
 mod tree_screen;
 mod wake;
 mod worker;

@@ -20,7 +20,7 @@ omarchy plugin validate ./plugin
 omarchy bar put io.github.moonbase2090.trigmark
 ```
 
-The count is the same one `trigmark status --bar` prints, so you can try the widget's input in a terminal:
+The chip adds ` drifted` to the JSON count. For example, `"text":"3"` displays as `3 drifted`, and `"text":""` hides the chip. To inspect the JSON, run
 
 ```sh
 trigmark status --bar

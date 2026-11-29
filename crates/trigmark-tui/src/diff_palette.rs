@@ -44,31 +44,19 @@ impl DiffPalette {
         }
     }
 
+    #[cfg(test)]
     pub fn from_colors(source: &str) -> Self {
-        let mut palette = Self::fallback();
-        for line in source.lines() {
-            let Some((key, value)) = line.split_once('=') else {
-                continue;
-            };
-            let Some(color) = parse_hex(value) else {
-                continue;
-            };
-            match key.trim() {
-                "green" => palette.green = color,
-                "red" => palette.red = color,
-                "yellow" => palette.yellow = color,
-                "muted" => palette.muted = color,
-                _ => {}
-            }
-        }
-        palette
+        crate::theme::ThemeColors::from_source(source).diff
     }
 
-    pub fn active() -> Self {
-        colors_path()
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .map(|source| Self::from_colors(&source))
-            .unwrap_or_else(Self::fallback)
+    pub(crate) fn from_table(table: &toml::Table) -> Self {
+        let fallback = Self::fallback();
+        Self {
+            green: color(table, "green").unwrap_or(fallback.green),
+            red: color(table, "red").unwrap_or(fallback.red),
+            yellow: color(table, "yellow").unwrap_or(fallback.yellow),
+            muted: color(table, "muted").unwrap_or(fallback.muted),
+        }
     }
 
     pub fn tints(self, background: Color) -> Tints {
@@ -81,28 +69,6 @@ impl DiffPalette {
             background,
         }
     }
-}
-
-pub(crate) fn variant_from_colors(source: &str) -> Variant {
-    let light = source.lines().any(|line| {
-        let line = line.split('#').next().unwrap_or(line);
-        let Some((key, value)) = line.split_once('=') else {
-            return false;
-        };
-        key.trim() == "mode" && value.trim().trim_matches(['"', '\'']) == "light"
-    });
-    if light {
-        Variant::Light
-    } else {
-        Variant::Dark
-    }
-}
-
-pub(crate) fn active_variant() -> Variant {
-    colors_path()
-        .and_then(|path| std::fs::read_to_string(path).ok())
-        .map(|source| variant_from_colors(&source))
-        .unwrap_or(Variant::Dark)
 }
 
 const LIGHT_TEXT: [(Token, Color); 5] = [
@@ -118,10 +84,6 @@ pub(crate) fn theme_for(variant: Variant) -> Theme {
         Variant::Light => Theme::with_overrides(variant, &LIGHT_TEXT),
         Variant::Dark => Theme::builtin(variant),
     }
-}
-
-pub(crate) fn active_theme() -> Theme {
-    theme_for(active_variant())
 }
 
 impl Tints {
@@ -206,15 +168,19 @@ fn contrast_hundredths(first: [u8; 3], second: [u8; 3]) -> u32 {
     }
 }
 
-fn legible(hue: [u8; 3], ground: [u8; 3], wanted: u32) -> [u8; 3] {
-    let toward = if luminance(ground) < 0.5 { 255 } else { 0 };
+pub(crate) fn legible(hue: [u8; 3], ground: [u8; 3], wanted: u32) -> [u8; 3] {
+    let toward = if luminance(ground) < 0.179 { 255 } else { 0 };
     (0..=20_u16)
         .map(|step| mix(hue, [toward; 3], step * 5))
         .find(|candidate| contrast_hundredths(*candidate, ground) >= wanted)
         .unwrap_or([toward; 3])
 }
 
-fn parse_hex(value: &str) -> Option<[u8; 3]> {
+pub(crate) fn color(table: &toml::Table, key: &str) -> Option<[u8; 3]> {
+    parse_hex(table.get(key)?.as_str()?)
+}
+
+pub(crate) fn parse_hex(value: &str) -> Option<[u8; 3]> {
     let value = value.trim().trim_matches(['"', '\'']);
     let digits = value.strip_prefix('#')?;
     if digits.len() != 6 || !digits.is_ascii() {
@@ -224,7 +190,7 @@ fn parse_hex(value: &str) -> Option<[u8; 3]> {
     Some([pair(0)?, pair(2)?, pair(4)?])
 }
 
-fn colors_path() -> Option<PathBuf> {
+pub(crate) fn colors_path() -> Option<PathBuf> {
     colors_path_in(std::env::var_os("XDG_STATE_HOME"), std::env::var_os("HOME"))
 }
 
@@ -354,16 +320,16 @@ mod tests {
 
     #[test]
     fn a_light_omarchy_theme_selects_the_light_variant_and_everything_else_stays_dark() {
-        assert_eq!(
-            variant_from_colors("mode = \"light\"\nbackground = \"#ffffff\"\n"),
-            Variant::Light
-        );
-        assert_eq!(variant_from_colors("  mode = 'light'"), Variant::Light);
-        assert_eq!(variant_from_colors(TOKYO), Variant::Dark);
-        assert_eq!(variant_from_colors("mode = \"dark\"\n"), Variant::Dark);
-        assert_eq!(variant_from_colors("mode = \"LIGHT\"\n"), Variant::Dark);
-        assert_eq!(variant_from_colors("# mode = \"light\"\n"), Variant::Dark);
-        assert_eq!(variant_from_colors(""), Variant::Dark);
+        let variant = |source| {
+            crate::theme::ThemeColors::from_source(source)
+                .chrome
+                .variant()
+        };
+        assert_eq!(variant("mode = 'light'"), Variant::Light);
+        assert_eq!(variant(TOKYO), Variant::Dark);
+        assert_eq!(variant("mode = 'LIGHT'"), Variant::Dark);
+        assert_eq!(variant("# mode = 'light'"), Variant::Dark);
+        assert_eq!(variant(""), Variant::Dark);
         let light = Theme::builtin(Variant::Light);
         let dark = Theme::builtin(Variant::Dark);
         assert_eq!(light.variant(), Variant::Light);
@@ -371,6 +337,5 @@ mod tests {
             light.resolve(lunatui_theme::Token::Surface0),
             dark.resolve(lunatui_theme::Token::Surface0)
         );
-        assert_eq!(active_theme().variant(), active_variant());
     }
 }
