@@ -45,6 +45,8 @@ struct Modal {
 }
 
 pub struct Screen {
+    splash: Option<crate::splash::Splash>,
+    resume_input: bool,
     resolver: Option<Box<dyn Resolver>>,
     historian: Option<Box<dyn Historian>>,
     differ: Option<Box<dyn Differ>>,
@@ -70,6 +72,8 @@ pub struct Screen {
 impl Screen {
     pub fn new() -> Self {
         Self {
+            splash: None,
+            resume_input: false,
             resolver: None,
             historian: None,
             differ: None,
@@ -186,12 +190,32 @@ pub fn launch_failed(message: &str) -> std::io::Result<()> {
 }
 
 fn launch_screen(screen: Screen) -> std::io::Result<()> {
-    let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
+    screen.launch(false)
+}
+
+impl Screen {
+    pub fn launch(mut self, splash: bool) -> std::io::Result<()> {
+        if let Some(worker) = &self.worker {
+            worker.arm_terminal()?;
+        }
+        self.kick_scan();
+        let (columns, rows) = terminal_size();
+        let pixels = splash
+            && lunatui_runtime::ModePolicy::Auto.with_env_override()
+                != lunatui_runtime::ModePolicy::Cell
+            && crate::wake::pause();
+        self.resume_input = pixels;
+        self.splash = splash.then(crate::splash::Splash::default);
+        let result = run(self, RunOptions::new(columns, rows).pixels(pixels));
+        if pixels {
+            crate::wake::resume();
+        }
+        result
+    }
 }
 
 pub fn launch_worker(worker: WorkerHandle) -> std::io::Result<()> {
-    launch_attached(Screen::with_worker(worker))
+    launch_screen(Screen::with_worker(worker))
 }
 
 pub fn launch_worker_with(
@@ -200,20 +224,12 @@ pub fn launch_worker_with(
     historian: Box<dyn Historian>,
     differ: Box<dyn Differ>,
 ) -> std::io::Result<()> {
-    launch_attached(
+    launch_screen(
         Screen::with_worker(worker)
             .with_resolver(resolver)
             .with_historian(historian)
             .with_differ(differ),
     )
-}
-
-fn launch_attached(screen: Screen) -> std::io::Result<()> {
-    if let Some(worker) = screen.worker.as_ref() {
-        worker.arm_terminal()?;
-    }
-    let (columns, rows) = terminal_size();
-    run(screen, RunOptions::new(columns, rows).pixels(false))
 }
 
 pub fn quit_bounds(columns: u16, rows: u16) -> Option<Rect> {
@@ -814,16 +830,38 @@ impl Screen {
 }
 
 impl App for Screen {
+    fn render_frame(&mut self, frame: &mut lunatui_runtime::RenderFrame<'_>, area: Rect) {
+        let mode = frame.mode();
+        let (grid, clusters, images) = frame.parts();
+        if let Some((colors, step)) = self.draw(grid, area, clusters) {
+            if mode == lunatui_runtime::RenderMode::Graphite {
+                let mut cx = RenderCx::new(grid, clusters, &colors.chrome)
+                    .image_sink(images)
+                    .render_mode(mode);
+                crate::splash::pixel_wordmark(&mut cx, area, &colors, step);
+            }
+        }
+    }
+
     fn token_palette(&self) -> Option<&[lunatui_core::Color]> {
         self.diff.as_ref().and_then(App::token_palette)
     }
 
     fn needs_animation_frames(&self) -> bool {
-        matches!(self.phase, Phase::Scanning)
+        self.splash.is_some() || matches!(self.phase, Phase::Scanning)
     }
 
     fn update(&mut self, event: &Event) -> ControlFlow {
         self.apply_notes();
+        if self.splash.is_some() && matches!(event, Event::Key(_)) {
+            let active = self.splash.take().is_some_and(|s| !s.finished());
+            if active {
+                return ControlFlow::Continue;
+            }
+        }
+        if self.splash.is_some() {
+            return ControlFlow::Continue;
+        }
         if self.overlay.is_some() {
             return self.update_overlay(event);
         }
@@ -884,12 +922,42 @@ impl App for Screen {
     }
 
     fn render(&mut self, grid: &mut Grid, area: Rect, clusters: &mut ClusterTable) {
+        self.draw(grid, area, clusters);
+    }
+}
+
+impl Screen {
+    fn draw(
+        &mut self,
+        grid: &mut Grid,
+        area: Rect,
+        clusters: &mut ClusterTable,
+    ) -> Option<(crate::splash::Colors, u16)> {
+        if std::mem::take(&mut self.resume_input) {
+            crate::wake::resume();
+        }
         self.render_base(grid, area, clusters);
+        if let Some(splash) = self.splash.as_mut() {
+            if let Some(frame) = splash.frame() {
+                let colors = crate::splash::Colors::load();
+                crate::splash::paint(
+                    grid,
+                    clusters,
+                    &colors,
+                    frame,
+                    self.review.as_ref(),
+                    self.report.as_ref(),
+                );
+                return (frame < crate::splash::BORDER_START).then_some((colors, frame));
+            }
+            self.splash = None;
+        }
         match self.overlay.as_mut() {
             Some(Overlay::Help(help)) => help.render(grid, area, clusters),
             Some(Overlay::Palette(palette)) => palette.render(grid, area, clusters),
             None => {}
         }
+        None
     }
 }
 

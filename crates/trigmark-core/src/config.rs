@@ -86,14 +86,22 @@ fn root_from_entry(text: &str, entry: &Value<'_>) -> Result<Root, Error> {
         .map_err(|e| fail(text, id_span, e.to_string()))
 }
 
-pub fn parse_user_roots(text: &str) -> Result<Vec<Root>, Error> {
+fn parse_config(text: &str) -> Result<(Vec<Root>, bool), Error> {
     let document = DeTable::parse(text).map_err(|e| Error::Config {
         message: e.message().to_string(),
         location: e.span().map(|span| Location::at(text, span.start)),
     })?;
     let table = document.get_ref();
     let mut roots = Vec::new();
+    let mut splash = true;
     for (key, value) in table.iter() {
+        if key.get_ref().as_ref() == "splash" {
+            let DeValue::Boolean(enabled) = value.get_ref() else {
+                return Err(fail(text, value.span(), "`splash` must be a boolean"));
+            };
+            splash = *enabled;
+            continue;
+        }
         if key.get_ref().as_ref() != "root" {
             return Err(fail(
                 text,
@@ -112,16 +120,36 @@ pub fn parse_user_roots(text: &str) -> Result<Vec<Root>, Error> {
             roots.push(root_from_entry(text, entry)?);
         }
     }
-    Ok(roots)
+    Ok((roots, splash))
+}
+
+pub fn parse_user_roots(text: &str) -> Result<Vec<Root>, Error> {
+    Ok(parse_config(text)?.0)
+}
+
+pub fn review_config(text: &str) -> Result<(Registry, bool), Error> {
+    let (roots, splash) = parse_config(text)?;
+    Ok((Registry::v1().with_roots(roots)?, splash))
 }
 
 pub fn registry_from_user_config(text: &str) -> Result<Registry, Error> {
-    Registry::v1().with_roots(parse_user_roots(text)?)
+    Ok(review_config(text)?.0)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn splash_is_optional_and_checked_alongside_custom_roots() {
+        let (default_registry, enabled) = review_config(VALID).unwrap();
+        assert!(enabled);
+        let (registry, enabled) = review_config(&format!("splash = false\n{VALID}")).unwrap();
+        assert_eq!(registry, default_registry);
+        assert!(!enabled);
+        let error = review_config("splash = 'false'").unwrap_err();
+        assert!(error.to_string().contains("must be a boolean"));
+    }
 
     fn rel(s: &str) -> RelPath {
         RelPath::new(s).unwrap()
