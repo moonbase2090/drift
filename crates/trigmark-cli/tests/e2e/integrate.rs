@@ -131,6 +131,11 @@ fn migrate_previews_and_confirms_the_directory_moves_and_undo_reads_both_legacy_
         );
         system.put(&format!("home/.local/state/drift/{backup}"), before);
         system.put(&format!("home/{live}"), after);
+        std::fs::set_permissions(
+            system.home().join(live),
+            std::fs::Permissions::from_mode(0o644),
+        )
+        .unwrap();
     }
     system.put("home/.local/share/drift/reviewed-version", "4.5");
     system.put("home/.config/drift/config.toml", "");
