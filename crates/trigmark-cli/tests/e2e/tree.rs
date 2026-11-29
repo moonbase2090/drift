@@ -239,10 +239,10 @@ fn graphite_tree_and_diff_footer_hit_the_same_actions_as_cells() {
     assert!(help_screen.contains("hunk"));
 
     let mut graphite = open("graphite");
-    graphite.wait_for_raster((720, 20)); // Tree row occupies 72 columns.
+    graphite.wait_for_raster((720, 20));
     graphite.click(file.0, file.1);
     graphite.click(open_hint.0, open_hint.1);
-    graphite.wait_for_raster((590, 20)); // The left code pane occupies 59 columns.
+    graphite.wait_for_raster((590, 20));
     graphite.click(help.0, help.1);
     graphite.wait_for("diff help from the Graphite footer", |s| {
         s.first().contains("Help") && s.contains("hunk")

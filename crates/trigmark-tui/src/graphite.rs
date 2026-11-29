@@ -37,8 +37,6 @@ pub(crate) fn theme() -> Theme {
     theme
 }
 
-// Pixel coordinates within a single terminal row. All horizontal hit regions come
-// from the same cell rectangles used by the input handlers.
 pub(crate) struct Row<'a, 'b> {
     px: &'a mut PixelCx<'b>,
     cw: usize,
@@ -165,8 +163,6 @@ pub(crate) fn divider(cx: &mut RenderCx<'_>, area: Rect) {
     });
 }
 
-// Pixel composition needs a concrete backdrop even when a terminal omits its
-// OSC 11 reply. Keep the glyphs and foreground attributes in the fallback.
 pub(crate) fn backdrop(grid: &mut Grid, area: Rect, theme: &Theme, cell_surface: Color) {
     let bg = theme.resolve(Token::Surface0);
     for y in area.y..area.y.saturating_add(area.height) {

@@ -173,8 +173,6 @@ fn set_size(fd: i32, size: (u16, u16)) {
     }
 }
 
-// A Kitty PTY answers the real capability probe. Strip its image packets before
-// feeding the cell emulator, retaining dimensions from the first upload chunk.
 #[derive(Default)]
 struct Kitty {
     pending: Vec<u8>,
