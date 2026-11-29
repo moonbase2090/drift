@@ -51,7 +51,7 @@ test("a missing binary shows the install hint and nothing runs it", () => {
 });
 
 test("a matching binary passes the check and hides until something drifted", () => {
-  const dir = binary("0.1.7");
+  const dir = binary("0.2.0");
   const check = model.checkBinary(probe(model.VERSION_COMMAND, dir));
   assert.equal(check.ok, true);
   const empty = model.fromStatus(probe(model.STATUS_COMMAND, dir));
@@ -59,7 +59,7 @@ test("a matching binary passes the check and hides until something drifted", () 
 });
 
 test("a drifted count is shown and clickable", () => {
-  const dir = binary("0.1.0", 'echo \'{"text":"3","tooltip":"3 configs drifted","class":"drifted"}\'; exit 1');
+  const dir = binary("0.2.0", 'echo \'{"text":"3","tooltip":"3 configs drifted","class":"drifted"}\'; exit 1');
   assert.equal(model.checkBinary(probe(model.VERSION_COMMAND, dir)).ok, true);
   const view = model.fromStatus(probe(model.STATUS_COMMAND, dir));
   assert.equal(view.visible, true);
@@ -71,7 +71,7 @@ test("a drifted count is shown and clickable", () => {
 test("a binary that is too old or too new shows a mismatch message", () => {
   for (const [version, advice] of [
     ["0.0.9", /older than this widget/],
-    ["0.2.0", /newer than this widget/],
+    ["0.3.0", /newer than this widget/],
     ["1.1.0", /newer than this widget/],
   ]) {
     const check = model.checkBinary(probe(model.VERSION_COMMAND, binary(version)));
@@ -94,7 +94,7 @@ test("a binary whose version cannot be read is a mismatch, not silence", () => {
 });
 
 test("a failing status run is shown instead of hiding the widget", () => {
-  const dir = binary("0.1.0", "exit 2");
+  const dir = binary("0.2.0", "exit 2");
   const view = model.fromStatus(probe(model.STATUS_COMMAND, dir));
   assert.equal(view.visible, true);
   assert.equal(view.text, "Trigmark error");
@@ -105,7 +105,7 @@ test("a failing status run is shown instead of hiding the widget", () => {
 });
 
 test("only the minor version has to match, not the patch", () => {
-  for (const version of ["0.1.0", "0.1.9"]) {
+  for (const version of ["0.2.0", "0.2.9"]) {
     assert.equal(model.checkBinary(probe(model.VERSION_COMMAND, binary(version))).ok, true);
   }
 });
