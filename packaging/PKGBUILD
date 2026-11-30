@@ -35,6 +35,10 @@ package() {
   cd "trigmark-$pkgver"
   install -Dm755 "$srcdir/target/release/trigmark" "$pkgdir/usr/bin/trigmark"
   patchelf --remove-needed ld-linux-x86-64.so.2 "$pkgdir/usr/bin/trigmark"
+  if LC_ALL=C grep -aFq -e "$srcdir" -e 'CARGO_MANIFEST_DIR' -- "$pkgdir/usr/bin/trigmark"; then
+    echo 'The packaged trigmark binary contains a build directory reference.' >&2
+    return 1
+  fi
   install -Dm755 packaging/drift "$pkgdir/usr/bin/drift"
   install -Dm755 packaging/trigmark-mark-updated "$pkgdir/usr/bin/trigmark-mark-updated"
   install -Dm755 packaging/trigmark-notify-after-upgrade "$pkgdir/usr/lib/trigmark/trigmark-notify-after-upgrade"

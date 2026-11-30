@@ -76,11 +76,7 @@ pub fn source_dir(explicit: Option<&Path>, env: Option<&Path>) -> PathBuf {
     if let Some(path) = env.filter(|value| !value.as_os_str().is_empty()) {
         return PathBuf::from(path);
     }
-    let packaged = PathBuf::from("/usr/share/omarchy-trigmark/plugin");
-    if packaged.is_dir() {
-        return packaged;
-    }
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugin")
+    PathBuf::from("/usr/share/omarchy-trigmark/plugin")
 }
 
 pub fn run(
@@ -181,6 +177,10 @@ mod tests {
 
     #[test]
     fn the_source_prefers_the_flag_then_the_environment() {
+        assert_eq!(
+            source_dir(None, Some(Path::new(""))),
+            PathBuf::from("/usr/share/omarchy-trigmark/plugin")
+        );
         let flag = Path::new("/flag");
         assert_eq!(
             source_dir(Some(flag), Some(Path::new("/env"))),
