@@ -125,6 +125,7 @@ fn trigmark(root: &Path, args: &[String]) -> Output {
         .args(args)
         .env_clear()
         .env("PATH", root.join("bin"))
+        .env("TRIGMARK_PLUGIN_DIR", docs_dir().join("plugin"))
         .env("HOME", &home)
         .env("XDG_CONFIG_HOME", home.join(".config"))
         .env("XDG_DATA_HOME", home.join(".local/share"))
